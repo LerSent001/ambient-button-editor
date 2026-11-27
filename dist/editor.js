@@ -1,0 +1,48 @@
+const $=s=>document.querySelector(s);
+const style=document.createElement('style');
+style.textContent=effects.map(e=>e.css).join('\n');
+document.head.append(style);
+let current, settings, zoom=150, paused=false, toastTimer;
+const fields=[
+ ['speed','动画周期',.5,10,.1,'s'],
+ ['radius','圆角',0,48,1,'px'],
+ ['glow','外部光晕',0,24,1,'px'],
+ ['size','文字大小',12,28,1,'px']
+];
+const cache={};
+for(const cat of ['全部类型',...new Set(effects.map(e=>e.category))])$('#category').add(new Option(cat,cat));
+for(const [key,title,min,max,step,unit] of fields){
+ const row=document.createElement('div');
+ row.innerHTML='<div class="rangehead"><label for="'+key+'">'+title+'</label><output></output></div><input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">';
+ $('#sliders').append(row);
+ row.lastChild.oninput=()=>{settings[key]=+row.lastChild.value;row.querySelector('output').textContent=settings[key]+unit;update()};
+}
+function defaults(e){return {label:e.label,primary:e.primary,secondary:e.secondary,speed:e.speed,radius:e.radius,glow:0,size:15}}
+function makeButton(){
+ const t=document.createElement('template');t.innerHTML=current.html;const b=t.content.firstElementChild;
+ b.querySelector('.lumen-label').textContent=settings.label;b.style.setProperty('--lumen-primary',settings.primary);b.style.setProperty('--lumen-secondary',settings.secondary);b.style.setProperty('--lumen-speed',settings.speed+'s');b.style.setProperty('--lumen-radius',settings.radius+'px');b.style.fontSize=settings.size+'px';
+ return b;
+}
+function markup(){const w=document.createElement('span');w.style.display='inline-grid';if(settings.glow)w.style.filter='drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)';w.append(makeButton());return w}
+function code(){return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'}
+function update(){
+ const sample=$('#sample'),old=sample.querySelector('button'),wrap=markup();
+ if(old&&old.className===wrap.firstChild.className){old.style.cssText=wrap.firstChild.style.cssText;old.querySelector('.lumen-label').textContent=settings.label;sample.firstChild.style.cssText=wrap.style.cssText}else sample.replaceChildren(wrap);
+ $('.frame').style.setProperty('--light',settings.primary);
+ for(const k of ['primary','secondary'])$('#'+k).nextElementSibling.textContent=settings[k].toUpperCase();
+}
+function controls(){for(const k of ['label','primary','secondary'])$('#'+k).value=settings[k];for(const [k,,,,,unit] of fields){$('#'+k).value=settings[k];$('#'+k).previousElementSibling.querySelector('output').textContent=settings[k]+unit}update()}
+function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls()}
+function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
+$('#category').onchange=tiles;
+for(const k of ['label','primary','secondary'])$('#'+k).oninput=e=>{settings[k]=e.target.value;update()};
+$('#reset').onclick=()=>{settings=cache[current.id]=defaults(current);controls()};
+function magnify(n){zoom=Math.max(50,Math.min(200,zoom+n));$('#scale').textContent=zoom+'%';$('#sample').style.setProperty('--zoom',zoom/100)}
+$('#minus').onclick=()=>magnify(-25);$('#plus').onclick=()=>magnify(25);
+$('#pause').onclick=()=>{paused=!paused;$('#sample').classList.toggle('paused',paused);$('#pause').textContent=paused?'播放':'暂停'};
+$('#dots').onclick=()=>$('#dots').setAttribute('aria-pressed',!$('.canvas').classList.toggle('plain'));
+function showCode(){$('textarea').value=code();if(!$('dialog').open)$('dialog').showModal()}
+function message(s){$('.toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('.toast').textContent='',2000)}
+async function copy(){try{await navigator.clipboard.writeText(code());message('已复制当前按钮的 HTML + CSS');if($('dialog').open)$('dialog').close()}catch{showCode();$('textarea').select()}}
+$('#view').onclick=showCode;$('.close').onclick=()=>$('dialog').close();$('#copy').onclick=copy;$('#dialogCopy').onclick=copy;
+current=effects.find(e=>e.id===new URLSearchParams(location.search).get('preset'));tiles();
