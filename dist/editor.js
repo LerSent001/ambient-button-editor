@@ -9,7 +9,26 @@ const fields=[
  ['glow','外部光晕',0,24,1,'px'],
  ['size','文字大小',12,28,1,'px']
 ];
-const cache={};
+const storageKey = 'lumen.button-drafts.v1';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+const cache = Object.create(null);
+for (const effect of effects) {
+ const draft = saved.drafts?.[effect.id];
+ if (!draft || typeof draft !== 'object') continue;
+ const value = defaults(effect);
+ if (typeof draft.label === 'string') value.label = draft.label.slice(0,60);
+ for (const key of ['primary','secondary']) {
+  if (/^#[0-9a-f]{6}$/i.test(draft[key])) value[key] = draft[key];
+ }
+ for (const [key,,min,max] of fields) {
+  if (Number.isFinite(draft[key])) value[key] = Math.min(max, Math.max(min, draft[key]));
+ }
+ cache[effect.id] = value;
+}
+function persist() {
+ try { localStorage.setItem(storageKey, JSON.stringify({selected:current.id, drafts:cache})); } catch {}
+}
 for(const cat of ['全部类型',...new Set(effects.map(e=>e.category))])$('#category').add(new Option(cat,cat));
 for(const [key,title,min,max,step,unit] of fields){
  const row=document.createElement('div');
@@ -26,6 +45,7 @@ function makeButton(){
 function markup(){const w=document.createElement('span');w.style.display='inline-grid';if(settings.glow)w.style.filter='drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)';w.append(makeButton());return w}
 function code(){return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'}
 function update(){
+ persist();
  const sample=$('#sample'),old=sample.querySelector('button'),wrap=markup();
  if(old&&old.className===wrap.firstChild.className){old.style.cssText=wrap.firstChild.style.cssText;old.querySelector('.lumen-label').textContent=settings.label;sample.firstChild.style.cssText=wrap.style.cssText}else sample.replaceChildren(wrap);
  $('.frame').style.setProperty('--light',settings.primary);
@@ -45,4 +65,4 @@ function showCode(){$('textarea').value=code();if(!$('dialog').open)$('dialog').
 function message(s){$('.toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('.toast').textContent='',2000)}
 async function copy(){try{await navigator.clipboard.writeText(code());message('已复制当前按钮的 HTML + CSS');if($('dialog').open)$('dialog').close()}catch{showCode();$('textarea').select()}}
 $('#view').onclick=showCode;$('.close').onclick=()=>$('dialog').close();$('#copy').onclick=copy;$('#dialogCopy').onclick=copy;
-current=effects.find(e=>e.id===new URLSearchParams(location.search).get('preset'));tiles();
+current=effects.find(e=>e.id===(new URLSearchParams(location.search).get('preset') || saved.selected));tiles();

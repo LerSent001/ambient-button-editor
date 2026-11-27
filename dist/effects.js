@@ -65,7 +65,7 @@ const effects = (() => {
   --speed: var(--lumen-speed);
   appearance: none; position: relative; isolation: isolate;
   box-sizing: border-box; display: inline-flex; align-items: center;
-  justify-content: center; gap: .55em; min-height: 46px;
+  justify-content: center; max-width: 100%; overflow-wrap: anywhere; gap: .55em; min-height: 46px;
   padding: .75em 1.4em; border: 1px solid var(--glow);
   border-radius: 13px; background: #16151f; color: #fff;
   font: 600 15px/1.2 system-ui, sans-serif; letter-spacing: .01em;

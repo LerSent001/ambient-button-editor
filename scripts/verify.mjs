@@ -1,0 +1,125 @@
+// Run against a disposable Chromium profile with remote debugging enabled.
+import assert from 'node:assert/strict';
+const site = process.argv[2] || 'http://127.0.0.1:8467/';
+const debuggerUrl = process.env.CHROME_DEBUG_URL || 'http://127.0.0.1:9376';
+const target = await (await fetch(debuggerUrl + '/json/new?about:blank', {method:'PUT'})).json();
+const socket = new WebSocket(target.webSocketDebuggerUrl);
+await new Promise(resolve => socket.addEventListener('open', resolve, {once:true}));
+let sequence = 0;
+const requests = new Map();
+socket.onmessage = ({data}) => {
+ const {id,result,error} = JSON.parse(data);
+ if (!requests.has(id)) return;
+ const {resolve,reject} = requests.get(id);
+ requests.delete(id);
+ error ? reject(Error(error.message)) : resolve(result);
+};
+function command(method,params) {
+ const id = ++sequence;
+ return new Promise((resolve,reject) => {
+  requests.set(id,{resolve,reject});
+  socket.send(JSON.stringify({id,method,params}));
+ });
+}
+async function evaluate(expression) {
+ const r = await command('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});
+ if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+ return r.result.value;
+}
+async function visit(path,ready) {
+ await command('Page.navigate',{url:new URL(path,site).href});
+ for (let n=0;n<100;n++) {
+  if(await evaluate('!!document.querySelector('+JSON.stringify(ready)+')')) return;
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ throw Error('Page did not become ready: '+path);
+}
+async function checkEffects() {
+ const assert = (ok,message) => { if(!ok) throw Error(message) };
+ const input = (id,value) => {
+  const node=document.getElementById(id);
+  node.value=value;
+  node.dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ const snapshots = (button,time) => {
+  const animations=button.getAnimations({subtree:true});
+  assert(animations.length,'Missing CSS animation');
+  for(const a of animations){a.pause();a.currentTime=time}
+  const layers=[[button,null],[button,'::before'],[button,'::after'],[button.querySelector('span'),null]];
+  return layers.map(([node,pseudo])=>{
+   const s=getComputedStyle(node,pseudo);
+   return ['backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
+  }).join('\n');
+ };
+ const names=[];
+ for(const tile of document.querySelectorAll('.tile')){
+  tile.click();
+  const name=tile.dataset.id;
+  // Reset ensures the same baseline when the suite runs twice.
+  document.querySelector('#reset').click();
+  input('label','试用 <&> '+name);
+  input('primary','#22ccaa'); input('secondary','#ee5522');
+  input('radius','18');input('size','19');input('speed','2');input('glow','8');
+  document.querySelector('#copy').click();
+  let snippet='';
+  for(let n=0;n<25;n++){
+   snippet=await navigator.clipboard.readText();
+   if(snippet.includes('试用 &lt;&amp;&gt; '+name)) break;
+   await new Promise(r=>setTimeout(r,25));
+  }
+  assert(snippet.includes('试用 &lt;&amp;&gt; '+name),name+' clipboard');
+  const frame=document.createElement('iframe');
+  frame.style.cssText='position:fixed;left:-2000px;width:720px;height:240px';
+  const loaded=new Promise(resolve=>frame.onload=resolve);
+  frame.srcdoc='<!doctype html><meta charset="utf-8">'+snippet;
+  document.body.append(frame);await loaded;
+  const live=document.querySelector('#sample button');
+  const copy=frame.contentDocument.querySelector('button');
+  assert(copy.textContent===live.textContent,name+' label');
+  assert(getComputedStyle(copy).borderRadius==='18px' && getComputedStyle(copy).fontSize==='19px',name+' dimensions');
+  assert(getComputedStyle(copy.parentElement).filter===getComputedStyle(live.parentElement).filter,name+' outer glow');
+  const samples=new Set();
+  for(const time of [0,550,1100,1440,1700]){
+   const a=snapshots(live,time), b=snapshots(copy,time);
+   assert(a===b,name+' standalone paint at '+time);
+   samples.add(b);
+  }
+  assert(samples.size>1,name+' static animation');
+  for(const animation of copy.getAnimations({subtree:true})) assert(animation.effect.getTiming().duration===2000,name+' speed');
+  for(const [key,changed] of [['primary','#cc1177'],['secondary','#1188dd']]){
+   input(key,changed);
+   assert([0,550,1100,1440,1700].some(t=>snapshots(live,t)!==snapshots(copy,t)),name+' inactive '+key);
+   input(key,key==='primary'?'#22ccaa':'#ee5522');
+  }
+  frame.remove();names.push(name);
+ }
+ return names;
+}
+try {
+ await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
+ await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
+ await visit('./','.tile');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,24);
+ console.log('24 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ await visit('./?reload=1','.tile');
+ assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> eclipse');
+ await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await evaluate("document.querySelector('#size').scrollIntoView({block:'center'})");
+ const mobile=await evaluate("({width:document.documentElement.scrollWidth,top:document.querySelector('.canvas').getBoundingClientRect().top,slider:document.querySelector('#size').getBoundingClientRect().top,bottom:document.querySelector('.canvas').getBoundingClientRect().bottom})");
+ assert.equal(mobile.width,390);assert(mobile.top>=-1 && mobile.slider>=mobile.bottom && mobile.slider<844,JSON.stringify(mobile));
+ const behavior=await evaluate(`(()=>{
+  document.querySelector('#reset').click();
+  const reset=document.querySelector('#label').value==='Eclipse';
+  document.querySelector('#pause').click();
+  const paused=getComputedStyle(document.querySelector('#sample button')).animationPlayState==='paused';
+  document.querySelector('#dots').click();
+  return reset && paused && document.querySelector('.canvas').classList.contains('plain');
+ })()`);assert(behavior,'reset, pause or grid');
+ await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ assert.equal(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).length"),0);
+ await visit('library.html','.card');assert.equal(await evaluate("document.querySelectorAll('.card').length"),24);
+ assert.equal(await evaluate("document.querySelector('#query').value='Prism';document.querySelector('#query').dispatchEvent(new Event('input'));document.querySelectorAll('.card').length"),1);
+ await visit('research.html','tbody tr');console.log('Draft recovery, mobile sticky preview, gallery search and research passed.');
+} finally {
+ socket.close();await fetch(debuggerUrl+'/json/close/'+target.id);
+}

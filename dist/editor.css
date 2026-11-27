@@ -2,3 +2,14 @@
 #sample.paused *,#sample.paused *::before,#sample.paused *::after,.thumb *,.thumb *::before,.thumb *::after{animation-play-state:paused!important}.thumb>div>span{white-space:nowrap}
 @media(max-width:760px){header nav{display:block}header nav a{display:none}header nav a:first-child{display:block;font-size:12px}}
 fieldset{min-inline-size:0}legend+*{clear:both}fieldset>label[for=label]{display:block}
+#sample>span{max-width:100%}.lumen-label{min-width:0}
+@media(max-width:760px){
+ .work{display:contents}
+ .topline{order:-3}
+ .canvas{order:-2;position:sticky;top:0;z-index:3;flex:none;height:clamp(160px,30dvh,245px);min-height:0;border-bottom:1px solid #34343b}
+ .frame{height:68%}
+ .caption{order:-1}
+ .inspector{padding-bottom:24vh}
+}
+.tile .thumb{position:relative;width:100%;min-width:0}
+.tile .thumb>div{position:absolute;left:50%;top:50%;translate:-50% -50%}
