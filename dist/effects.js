@@ -83,6 +83,166 @@ ${rules.trim()}
 .$::before {content:"";position:absolute;z-index:-1;inset:-4px;border:3px solid transparent;border-radius:inherit;background:linear-gradient(#100e15,#100e15) padding-box,var(--arc) border-box;filter:blur(4px);opacity:.67}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','Think with AI','spark','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
+  // Each strip contains 56 consecutive frames of one source animation.
+  // Step through the strip in both directions so the loop has no seam.
+  const motionStudies = [
+ [
+  "confluence",
+  "Prompt Confluence",
+  "Ask Gemini",
+  "spark",
+  "#94c5ff",
+  "#eda9fa",
+  "五束细线从内部两侧汇向中轴，依次点亮。",
+  "0%",
+  "41%",
+  "100%",
+  "61%"
+ ],
+ [
+  "smoke-ring",
+  "Vapor Halo",
+  "Listen",
+  "orbit",
+  "#b8abff",
+  "#79cde0",
+  "小烟环在图标后方翻卷，中心始终留空。",
+  "-17%",
+  "-22%",
+  "79%",
+  "146%"
+ ],
+ [
+  "mesh-gradient",
+  "Latent Fold",
+  "Imagine",
+  "spark",
+  "#88c5eb",
+  "#bc96fa",
+  "柔软的蓝紫色场在右下角折叠，亮面随褶皱出现。",
+  "35%",
+  "33%",
+  "82%",
+  "85%"
+ ],
+ [
+  "metaballs",
+  "Liquid Merge",
+  "Blend",
+  "wave",
+  "#85e2d0",
+  "#8d9df2",
+  "两团液光在左侧靠近、粘连，再分开。",
+  "-29%",
+  "-12%",
+  "99%",
+  "124%"
+ ],
+ [
+  "god-rays",
+  "Slant Light",
+  "Explore",
+  "sun",
+  "#ffe0ad",
+  "#e0abc5",
+  "细光束从上方同一点展开，束间暗隙缓慢漂移。",
+  "-8%",
+  "-12%",
+  "95%",
+  "92%"
+ ],
+ [
+  "color-panels",
+  "Glass Pages",
+  "Compose",
+  "gem",
+  "#a7cefb",
+  "#c6b7f4",
+  "叠合的半透明面板绕轴转动，交叠处浮起亮线。",
+  "29%",
+  "25%",
+  "94%",
+  "101%"
+ ],
+ [
+  "neuro-noise",
+  "Neural Mist",
+  "Reason",
+  "star",
+  "#99cbea",
+  "#b6a3ef",
+  "低频噪声带在左上角游走，明暗纹理连续变化。",
+  "-9%",
+  "-28%",
+  "85%",
+  "115%"
+ ],
+ [
+  "swirl",
+  "Vortex Well",
+  "Dream",
+  "orbit",
+  "#a1a3fc",
+  "#81c7d3",
+  "弯曲细流绕右侧偏心点盘旋，越接近文字越淡。",
+  "46%",
+  "-17%",
+  "68%",
+  "134%"
+ ],
+ [
+  "dot-orbit",
+  "Orbit Seeds",
+  "Cluster",
+  "spark",
+  "#f4c8a4",
+  "#c2adf7",
+  "几个柔光点沿各自的小轨道错相运动，限定在下沿。",
+  "9%",
+  "44%",
+  "80%",
+  "55%"
+ ],
+ [
+  "warp",
+  "Field Warp",
+  "Transform",
+  "wave",
+  "#a4e0c7",
+  "#7aa8d3",
+  "一条液态分界线被流场拉长，在角落弯成弧面。",
+  "-22%",
+  "29%",
+  "84%",
+  "89%"
+ ],
+ [
+  "pulsing-border",
+  "Prompt Pulse",
+  "Ask AI",
+  "spark",
+  "#91b9ff",
+  "#e4a6ff",
+  "借鉴对话输入框的待命光，柔光沿长短边交替聚集和消退。",
+  "-25%",
+  "-27%",
+  "150%",
+  "154%"
+ ]
+];
+  for (const [id,name,label,icon,primary,secondary,description,left,top,width,height] of motionStudies) {
+    const source = id === 'confluence'
+      ? 'https://ui.aceternity.com/components/google-gemini-effect'
+      : 'https://shaders.paper.design/' + id;
+    presets[id] = [secondary, 3.8, 15];
+    add(id,name,id === 'pulsing-border' ? '混合光效' : '内部氛围光',label,icon,primary,source,description,`
+.$ {overflow:hidden;background:linear-gradient(165deg,#181922,#0d0e14 78%);border-color:#40404c;box-shadow:inset 0 1px #ffffff09}
+.$::before {content:"";position:absolute;left:${left};top:${top};width:${width};height:${height};
+ background:linear-gradient(115deg,var(--glow) 14%,${secondary} 82%);
+ mask-image:url(data:image/webp;base64,${motionFrames[id]});mask-size:5600% 100%;mask-repeat:no-repeat;
+ animation:$-motion var(--speed) steps(55,end) infinite alternate}
+@keyframes $-motion {from{mask-position:0% 0}to{mask-position:100% 0}}`);
+  }
   add('horizonlight','Inner Horizon','内部氛围光','Generate','spark','#7ad9fb',magic+'rainbow-button.tsx','将 Rainbow Button 的下沿光带移入按钮，保留上方暗面。',`
 .$ {overflow:hidden;background:#101016;border-color:#36343f;box-shadow:inset 0 1px #ffffff10}
 .$::before {content:"";position:absolute;left:-12%;bottom:-6px;width:110%;height:23px;background:radial-gradient(ellipse at 30% 80%,var(--glow),transparent 41%),radial-gradient(ellipse at 70% 94%,#9780ff,transparent 47%);filter:blur(3px);animation:$-slide var(--speed) ease-in-out infinite alternate}
