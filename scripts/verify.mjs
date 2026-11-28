@@ -99,8 +99,8 @@ try {
  await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,24);
- console.log('24 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,9);
+ console.log('9 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> eclipse');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -117,8 +117,8 @@ try {
  })()`);assert(behavior,'reset, pause or grid');
  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  assert.equal(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).length"),0);
- await visit('library.html','.card');assert.equal(await evaluate("document.querySelectorAll('.card').length"),24);
- assert.equal(await evaluate("document.querySelector('#query').value='Prism';document.querySelector('#query').dispatchEvent(new Event('input'));document.querySelectorAll('.card').length"),1);
+ await visit('library.html','.card');assert.equal(await evaluate("document.querySelectorAll('.card').length"),9);
+ assert.equal(await evaluate("document.querySelector('#query').value='Prism Orbit';document.querySelector('#query').dispatchEvent(new Event('input'));document.querySelectorAll('.card').length"),1);
  await visit('research.html','tbody tr');console.log('Draft recovery, mobile sticky preview, gallery search and research passed.');
 } finally {
  socket.close();await fetch(debuggerUrl+'/json/close/'+target.id);

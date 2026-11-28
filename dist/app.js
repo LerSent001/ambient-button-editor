@@ -3,7 +3,7 @@ function draw(){const c=$('canvas'),w=c.clientWidth,h=c.clientHeight,d=Math.min(
 let fog=g.createRadialGradient(w*.78,h*.6,2,w*.78,h*.6,w*.4);fog.addColorStop(0,'#402326');fog.addColorStop(.55,'#261921');fog.addColorStop(1,'#171316');g.fillStyle=fog;g.fillRect(0,0,w,h);
 for(let i=0;i<108;i++){const t=i/107;g.beginPath();for(let x=0;x<=w+4;x+=3){let u=x/w;let y=h*(.62+.19*Math.sin(u*13+t*3)+.23*Math.sin(u*8-t*4)+.95*(t-.5)*Math.cos(u*5+.6)+.18*Math.sin(u*18+t*2));x?g.lineTo(x,y):g.moveTo(x,y)}let grad=g.createLinearGradient(0,0,w,0);grad.addColorStop(0,'transparent');grad.addColorStop(.33,'transparent');grad.addColorStop(.56,'rgba(165,79,108,.22)');grad.addColorStop(.78,'rgba(250,168,116,.65)');grad.addColorStop(1,'rgba(222,151,120,.32)');g.strokeStyle=grad;g.lineWidth=.65;g.stroke()}}
 new ResizeObserver(draw).observe($('.hero'));
-let cat='全部';const cats=['全部','内部氛围光','描边光边','Shimmer','混合光效','彩虹渐变','霓虹','Sparkle'];let active,timer;
+let cat='全部';const cats=['全部',...new Set(effects.map(e=>e.category))];let active,timer;
 const snippet=e=>e.html+'\n\n<style>\n'+e.css+'\n</style>';
 function detail(e){active=e;$('#detailTitle').textContent=e.name;$('#detailText').textContent=e.description;$('#reference').href=e.source;$('code').textContent=snippet(e);if(!$('dialog').open)$('dialog').showModal()}
 function notice(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2000)}
