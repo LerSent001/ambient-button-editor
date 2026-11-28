@@ -12,6 +12,7 @@ const effects = (() => {
   // Palette anchors are actual painted stops, shadows or surfaces in each recipe.
   const presets = {
     spectral:['#ffab62',5,13], horizonlight:['#9780ff',5,16], silver:['#353c4b',4,14], lower:['#ffc986',5,14],  zenith:['#9a93ff',5,14], silk:['#343547',4,14],
+    codewiki:['#ffffff',15,28], dictation:['#be78ff',1.7,16],
     prism:['#8af4ff',3.8,28], comet:['#33505c',2.3,13]
   };
   const list = [];
@@ -51,16 +52,26 @@ const effects = (() => {
 ${rules.trim()}
 .$ { border-radius:var(--lumen-radius); }
 @media (prefers-reduced-motion: reduce) {
-  .$, .$::before, .$::after, .$ svg, .$ span { animation: none !important; transition: none !important; }
+  .$, .$::before, .$::after,  .$ svg, .$ span, .$ i::before { animation: none !important; transition: none !important; }
 }`.trim().replaceAll('$', cls);
     if (source.includes("github.com/magicuidesign/")) css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
-    const html = `<button type="button" class="${cls}">\n  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg>\n  <span class="lumen-label">${label}</span>\n</button>`;
+    const originalLicense = {
+      codewiki: 'Copyright (c) 2025 Chen XI',
+      dictation: 'Copyright (c) 2026 dsh-siri-voice contributors',
+    }[id];
+    if (originalLicense) css = '/* '+"MIT License\n\nOWNER\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.".replace('OWNER',originalLicense)+' */\n'+css;
+    const surface = id==='codewiki' || id==='dictation' ? '<i class="lumen-surface" aria-hidden="true"></i>' : '';
+    const html = `<button type="button" class="${cls}">${surface}\n  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg>\n  <span class="lumen-label">${label}</span>\n</button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
       controls.push({key,title,min,max,initial,unit});
       css += '\n' + rule.replaceAll('@', '.'+cls).replaceAll('VALUE', 'var(--lumen-'+key+', '+initial+unit+')');
     }
-    if(category==='描边光边'){
+    if(id==='codewiki'){
+      control('tail','彗尾长度',20,70,43,'%','@::before,@::after {width:VALUE}');
+    } else if(id==='dictation'){
+      control('ring','光环宽度',0.5,4,1.5,'px','@ .lumen-surface {padding:VALUE}');
+    } else if(category==='描边光边'){
       control('stroke','光边宽度',1,5,id==='prism'||id==='comet'?2:1,'px','@ {border-width:VALUE}');
     } else if(id==='lower'){
       control('pool','光带宽度',20,100,60,'%','@::after {width:VALUE}');
@@ -103,6 +114,23 @@ ${rules.trim()}
 @property --$-angle { syntax:"<angle>"; initial-value:0deg; inherits:false; }
 .$ { border:2px solid transparent; border-radius:28px; background:linear-gradient(#18141e,#100e16) padding-box, conic-gradient(from var(--$-angle),#7b7cff,#8af4ff,#e4ffac,#ffba76,var(--glow),#7b7cff) border-box; box-shadow:-4px 0 14px #7066ff4a,4px 0 14px #ff639a35; animation:$-orbit var(--speed) linear infinite; }
 @keyframes $-orbit { to { --$-angle:360deg; } }`);
+  add('codewiki','Code Wiki Trail','混合光效','Search repos','orbit','#007af4',
+    'https://github.com/xc1427/glowing-border-effect-codewiki-google/blob/20a9e1b106797148c9098383937bf73ec171cfaa/glowing-border-effect.html',
+    '来自 Code Wiki 搜索框的开源复现。两束蓝白光相隔半圈，以 15 秒为周期沿胶囊移动，内层暗玻璃压住尾光。',`
+.$ { overflow:hidden;border:0;background:#2a3548;box-shadow:0 -16px 23px 7px color-mix(in srgb,var(--glow) 15%,transparent) }
+.$::before,.$::after { content:"";position:absolute;width:43%;aspect-ratio:2/1;background:radial-gradient(100% 100% at right,#000,#ffffff 5%,var(--glow) 40%,transparent 80%);offset-path:border-box;offset-anchor:100% 50%;filter:blur(3px);animation:$-trail var(--speed) linear infinite }
+.$::before {opacity:.5}
+.$::after {animation-delay:calc(var(--speed) * -.5)}
+.$ .lumen-surface {box-sizing:border-box;position:absolute;inset:1px;border-radius:inherit;background:rgb(0 0 0/.92);backdrop-filter:blur(8px);z-index:1;pointer-events:none}
+@keyframes $-trail {from{offset-distance:0%}to{offset-distance:100%}}`);
+  add('dictation','Transcription Glow','混合光效','Transcribing','wave','#6096ff',
+    'https://github.com/saul-dsh/dsh-siri-voice/blob/e1b5bc1aaef3c43f8d02a7220caac6356c760419/client.js',
+    '来自 DeepSeek Harness 语音输入插件的转写状态。底部内光每 1.7 秒呼吸一次，细蓝紫弧以独立的 4.4 秒周期绕行。',`
+.$ {overflow:hidden;border:0;background:radial-gradient(140% 120% at 50% 100%,color-mix(in srgb,var(--glow) 10%,transparent),transparent 68%),#101115;animation:$-breath var(--speed) ease-in-out infinite}
+.$ .lumen-surface {box-sizing:border-box;position:absolute;inset:0;border-radius:inherit;padding:1.5px;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
+.$ .lumen-surface::before {content:"";position:absolute;inset:-150%;background:conic-gradient(from 0deg,transparent 0 55%,color-mix(in srgb,var(--glow) 95%,transparent) 70%,#be78fff2 82%,transparent 96%);animation:$-spin calc(var(--speed) * 44 / 17) linear infinite}
+@keyframes $-spin {to{transform:rotate(360deg)}}
+@keyframes $-breath {0%,100%{box-shadow:inset 0 0 12px color-mix(in srgb,var(--glow) 12%,transparent)}50%{box-shadow:inset 0 0 30px color-mix(in srgb,var(--glow) 34%,transparent)}}`);
   add('comet','Comet Rail','描边光边','Comet','ray','#78eeff','https://codefronts.com/components/css-glowing-border-buttons/pure-css-animated-border-trace-button/','青白彗尾依次掠过四条边，尾端渐隐。',`
 @property --$-angle { syntax:"<angle>"; initial-value:35deg; inherits:false; }
 .$ { border:2px solid transparent; background:linear-gradient(#0d252e,#101a22) padding-box,conic-gradient(from var(--$-angle),#33505c 62%,var(--glow) 89%,white 92%,#33505c 94%) border-box; animation:$-track 2.3s linear infinite; }

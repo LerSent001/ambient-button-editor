@@ -46,9 +46,10 @@ async function checkEffects() {
   assert(animations.length,'Missing CSS animation');
   for(const a of animations){a.pause();a.currentTime=time}
   const layers=[[button,null],[button,'::before'],[button,'::after'],[button.querySelector('span'),null]];
+  if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
-   return ['borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
+   return ['offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
   }).join('\n');
  };
  const names=[];
@@ -86,7 +87,7 @@ async function checkEffects() {
    samples.add(b);
   }
   assert(samples.size>1,name+' static animation');
-  for(const animation of copy.getAnimations({subtree:true})) assert(animation.effect.getTiming().duration===2000,name+' speed');
+  for(const animation of copy.getAnimations({subtree:true})) assert(Math.abs(animation.effect.getTiming().duration-(animation.animationName.endsWith('dictation-spin')?2000*44/17:2000))<.05,name+' speed');
   for(const [key,changed] of [['primary','#cc1177'],['secondary','#1188dd']]){
    input(key,changed);
    assert([0,550,1100,1440,1700].some(t=>snapshots(live,t)!==snapshots(copy,t)),name+' inactive '+key);
@@ -105,8 +106,8 @@ try {
  await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,8);
- console.log('8 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,10);
+ console.log('10 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
