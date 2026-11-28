@@ -48,7 +48,7 @@ async function checkEffects() {
   const layers=[[button,null],[button,'::before'],[button,'::after'],[button.querySelector('span'),null]];
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
-   return ['maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
+   return ['borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
   }).join('\n');
  };
  const names=[];
@@ -59,6 +59,7 @@ async function checkEffects() {
   document.querySelector('#reset').click();
   input('label','试用 <&> '+name);
   input('primary','#22ccaa'); input('secondary','#ee5522');
+  for(const slider of document.querySelectorAll('.special-field input'))input(slider.id,slider.max);
   input('radius','18');input('size','19');input('speed','2');input('glow','8');
   document.querySelector('#copy').click();
   let snippet='';
@@ -91,6 +92,11 @@ async function checkEffects() {
    assert([0,550,1100,1440,1700].some(t=>snapshots(live,t)!==snapshots(copy,t)),name+' inactive '+key);
    input(key,key==='primary'?'#22ccaa':'#ee5522');
   }
+  for(const slider of document.querySelectorAll('.special-field input')){
+   input(slider.id,slider.min);
+   assert(snapshots(live,700)!==snapshots(copy,700),name+' inactive '+slider.id);
+   input(slider.id,slider.max);
+  }
   frame.remove();names.push(name);
  }
  return names;
@@ -99,25 +105,25 @@ try {
  await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,20);
- console.log('20 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,29);
+ console.log('29 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
- assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> eclipse');
+ assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> caustic');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await evaluate("document.querySelector('#size').scrollIntoView({block:'center'})");
  const mobile=await evaluate("({width:document.documentElement.scrollWidth,top:document.querySelector('.canvas').getBoundingClientRect().top,slider:document.querySelector('#size').getBoundingClientRect().top,bottom:document.querySelector('.canvas').getBoundingClientRect().bottom})");
  assert.equal(mobile.width,390);assert(mobile.top>=-1 && mobile.slider>=mobile.bottom && mobile.slider<844,JSON.stringify(mobile));
  const behavior=await evaluate(`(()=>{
   document.querySelector('#reset').click();
-  const reset=document.querySelector('#label').value==='Eclipse';
+  const reset=document.querySelector('#label').value==='Think with AI';
   document.querySelector('#pause').click();
-  const paused=getComputedStyle(document.querySelector('#sample button')).animationPlayState==='paused';
+  const paused=document.querySelector('#sample button').getAnimations({subtree:true}).every(a=>a.playState==='paused');
   document.querySelector('#dots').click();
   return reset && paused && document.querySelector('.canvas').classList.contains('plain');
  })()`);assert(behavior,'reset, pause or grid');
  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  assert.equal(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).length"),0);
- await visit('library.html','.card');assert.equal(await evaluate("document.querySelectorAll('.card').length"),20);
+ await visit('library.html','.card');assert.equal(await evaluate("document.querySelectorAll('.card').length"),29);
  assert.equal(await evaluate("document.querySelector('#query').value='Prism Orbit';document.querySelector('#query').dispatchEvent(new Event('input'));document.querySelectorAll('.card').length"),1);
  await visit('research.html','tbody tr');console.log('Draft recovery, mobile sticky preview, gallery search and research passed.');
 } finally {

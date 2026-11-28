@@ -24,6 +24,9 @@ for (const effect of effects) {
  for (const [key,,min,max] of fields) {
   if (Number.isFinite(draft[key])) value[key] = Math.min(max, Math.max(min, draft[key]));
  }
+ for(const {key,min,max} of effect.controls){
+  if(Number.isFinite(draft[key])) value[key]=Math.min(max,Math.max(min,draft[key]));
+ }
  cache[effect.id] = value;
 }
 function persist() {
@@ -36,10 +39,11 @@ for(const [key,title,min,max,step,unit] of fields){
  $('#sliders').append(row);
  row.lastChild.oninput=()=>{settings[key]=+row.lastChild.value;row.querySelector('output').textContent=settings[key]+unit;update()};
 }
-function defaults(e){return {label:e.label,primary:e.primary,secondary:e.secondary,speed:e.speed,radius:e.radius,glow:0,size:15}}
+function defaults(e){return {...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),label:e.label,primary:e.primary,secondary:e.secondary,speed:e.speed,radius:e.radius,glow:0,size:15}}
 function makeButton(){
  const t=document.createElement('template');t.innerHTML=current.html;const b=t.content.firstElementChild;
  b.querySelector('.lumen-label').textContent=settings.label;b.style.setProperty('--lumen-primary',settings.primary);b.style.setProperty('--lumen-secondary',settings.secondary);b.style.setProperty('--lumen-speed',settings.speed+'s');b.style.setProperty('--lumen-radius',settings.radius+'px');b.style.fontSize=settings.size+'px';
+ for(const {key,unit} of current.controls)b.style.setProperty('--lumen-'+key,settings[key]+unit);
  return b;
 }
 function markup(){const w=document.createElement('span');w.style.display='inline-grid';if(settings.glow)w.style.filter='drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)';w.append(makeButton());return w}
@@ -51,7 +55,19 @@ function update(){
  $('.frame').style.setProperty('--light',settings.primary);
  for(const k of ['primary','secondary'])$('#'+k).nextElementSibling.textContent=settings[k].toUpperCase();
 }
-function controls(){for(const k of ['label','primary','secondary'])$('#'+k).value=settings[k];for(const [k,,,,,unit] of fields){$('#'+k).value=settings[k];$('#'+k).previousElementSibling.querySelector('output').textContent=settings[k]+unit}update()}
+function specialControls(){
+ document.querySelectorAll('.special-field').forEach(el=>el.remove());
+ for(const {key,title,min,max,unit} of current.controls){
+  const row=document.createElement('div');row.className='special-field';
+  row.innerHTML='<div class="rangehead"><label></label><output></output></div><input type="range">';
+  const slider=row.lastChild, label=row.querySelector('label'), output=row.querySelector('output');
+  slider.id='fx-'+key;label.htmlFor=slider.id;label.textContent=title;
+  Object.assign(slider,{min,max,value:settings[key]});output.textContent=settings[key]+unit;
+  slider.oninput=()=>{settings[key]=Number(slider.value);output.textContent=settings[key]+unit;update()};
+  $('#sliders').append(row);
+ }
+}
+function controls(){specialControls();for(const k of ['label','primary','secondary'])$('#'+k).value=settings[k];for(const [k,,,,,unit] of fields){$('#'+k).value=settings[k];$('#'+k).previousElementSibling.querySelector('output').textContent=settings[k]+unit}update()}
 function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls()}
 function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
 $('#category').onchange=tiles;
