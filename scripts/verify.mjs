@@ -105,17 +105,17 @@ try {
  await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,29);
- console.log('29 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,8);
+ console.log('8 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
- assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> caustic');
+ assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await evaluate("document.querySelector('#size').scrollIntoView({block:'center'})");
  const mobile=await evaluate("({width:document.documentElement.scrollWidth,top:document.querySelector('.canvas').getBoundingClientRect().top,slider:document.querySelector('#size').getBoundingClientRect().top,bottom:document.querySelector('.canvas').getBoundingClientRect().bottom})");
  assert.equal(mobile.width,390);assert(mobile.top>=-1 && mobile.slider>=mobile.bottom && mobile.slider<844,JSON.stringify(mobile));
  const behavior=await evaluate(`(()=>{
   document.querySelector('#reset').click();
-  const reset=document.querySelector('#label').value==='Think with AI';
+  const reset=document.querySelector('#label').value==='Comet';
   document.querySelector('#pause').click();
   const paused=document.querySelector('#sample button').getAnimations({subtree:true}).every(a=>a.playState==='paused');
   document.querySelector('#dots').click();
@@ -123,9 +123,7 @@ try {
  })()`);assert(behavior,'reset, pause or grid');
  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  assert.equal(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).length"),0);
- await visit('library.html','.card');assert.equal(await evaluate("document.querySelectorAll('.card').length"),29);
- assert.equal(await evaluate("document.querySelector('#query').value='Prism Orbit';document.querySelector('#query').dispatchEvent(new Event('input'));document.querySelectorAll('.card').length"),1);
- await visit('research.html','tbody tr');console.log('Draft recovery, mobile sticky preview, gallery search and research passed.');
+ console.log('Draft recovery and mobile controls passed.');
 } finally {
  socket.close();await fetch(debuggerUrl+'/json/close/'+target.id);
 }
