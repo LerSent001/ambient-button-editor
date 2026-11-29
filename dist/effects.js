@@ -11,7 +11,7 @@ const effects = (() => {
   };
   // Palette anchors are actual painted stops, shadows or surfaces in each recipe.
   const presets = {
-    spectral:['#ffab62',5,13], horizonlight:['#9780ff',5,16], silver:['#353c4b',4,14], lower:['#ffc986',5,14],  zenith:['#9a93ff',5,14], silk:['#343547',4,14],
+    spectral:['#ffab62',5,13], horizonlight:['#9780ff',5,16], silver:['#353c4b',4,14], lower:['#ffc986',5,14],  smokepill:['#1d295c',5,32], silk:['#343547',4,14],
     codewiki:['#ffffff',15,28], dictation:['#be78ff',1.7,16],
     prism:['#8af4ff',3.8,28], comet:['#33505c',2.3,13]
   };
@@ -67,7 +67,12 @@ ${rules.trim()}
       controls.push({key,title,min,max,initial,unit});
       css += '\n' + rule.replaceAll('@', '.'+cls).replaceAll('VALUE', 'var(--lumen-'+key+', '+initial+unit+')');
     }
-    if(id==='codewiki'){
+    if(id==='horizonlight'){
+      control('direction','光源方向',0,360,0,'deg','');
+      control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
+    } else if(id==='smokepill'){
+      control('density','烟光浓度',20,100,100,'%','@::before {opacity:VALUE}');
+    } else if(id==='codewiki'){
       control('tail','彗尾长度',20,70,43,'%','@::before,@::after {width:VALUE}');
     } else if(id==='dictation'){
       control('ring','光环宽度',0.5,4,1.5,'px','@ .lumen-surface {padding:VALUE}');
@@ -91,10 +96,18 @@ ${rules.trim()}
 .$::before {content:"";position:absolute;z-index:-1;inset:-4px;border:3px solid transparent;border-radius:inherit;background:linear-gradient(#100e15,#100e15) padding-box,var(--arc) border-box;filter:blur(4px);opacity:.67}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','Think with AI','spark','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
-  add('horizonlight','Inner Horizon','内部氛围光','Generate','spark','#7ad9fb',magic+'rainbow-button.tsx','将 Rainbow Button 的下沿光带移入按钮，保留上方暗面。',`
+  add('horizonlight','Inner Horizon','内部氛围光','Generate','spark','#7ad9fb',magic+'rainbow-button.tsx','两束色光沿内壁流动。转动光源方向即可在下沿、侧面和上沿之间切换。',`
+@property --$-drift {syntax:"<number>";inherits:false;initial-value:0}
 .$ {overflow:hidden;background:#101016;border-color:#36343f;box-shadow:inset 0 1px #ffffff10}
-.$::before {content:"";position:absolute;left:-12%;bottom:-6px;width:110%;height:23px;background:radial-gradient(ellipse at 30% 80%,var(--glow),transparent 41%),radial-gradient(ellipse at 70% 94%,#9780ff,transparent 47%);filter:blur(3px);animation:$-slide var(--speed) ease-in-out infinite alternate}
-@keyframes $-slide{to{transform:translateX(20%) scaleY(1.4)}}`);
+.$::before {content:"";position:absolute;inset:0;--a:var(--lumen-direction,0deg);--s:sin(var(--a));--c:cos(var(--a));--p:calc(22% + 9% * var(--$-drift));
+ --rx:calc(50% - 28% * abs(var(--s)));--ry:calc(28% + 37% * abs(var(--s)));
+ background:radial-gradient(ellipse var(--rx) var(--ry) at calc(50% - 52% * var(--s) - var(--p) * var(--c)) calc(50% + 54% * var(--c) - var(--p) * var(--s)),var(--glow),transparent),radial-gradient(ellipse var(--rx) var(--ry) at calc(50% - 52% * var(--s) + var(--p) * var(--c)) calc(50% + 54% * var(--c) + var(--p) * var(--s)),#9780ff,transparent);filter:blur(2px);animation:$-slide var(--speed) ease-in-out infinite alternate}
+@keyframes $-slide{from{--$-drift:-1}to{--$-drift:1}}`);
+  add('smokepill','Smoke Pill','内部氛围光','Searching…','spark','#e3d8c9','https://metalforge.xyz/smokepill','观察 MetalForge 的公开 Smoke Pill 动画重建。暖灰烟丝在玻璃胶囊内翻卷，蓝色底光留在下半部。',`
+.$ {overflow:hidden;border:1px solid #747785;background:linear-gradient(180deg,#08090d 0%,#0b0e16 40%,#1d295c 100%);box-shadow:inset 0 1px 2px #ffffff45,inset 1px -1px 3px #d8e0ff3d,0 0 17px #8aa8ff29;min-width:10.6em;font-weight:400;color:#e6e7ec}
+.$ svg {display:none}
+.$::before {position:absolute;content:"";inset:0;background:var(--glow);mask-image:url(${smokeMask});mask-size:9600% 100%;mask-repeat:no-repeat;animation:$-curl var(--speed) steps(96,end) infinite}
+@keyframes $-curl{from{mask-position:0% 0}to{mask-position:101.05263158% 0}}`);
   add('silver','Silver Trace','描边光边','Continue','orbit','#eef4ff',magic+'shimmer-button.tsx','暗银轮廓上只有一小束白光绕行，内侧保留玻璃反光。',`
 @property --$-phase {syntax:"<angle>";inherits:false;initial-value:66deg}
 .$ {border:1px solid transparent;background:linear-gradient(#17191f,#101116) padding-box,conic-gradient(from var(--$-phase),#353c4b 0 78%,var(--glow) 94%,#353c4b 99%) border-box;box-shadow:inset 0 -4px 7px #ffffff0d;animation:$-spin var(--speed) linear infinite}
@@ -103,10 +116,6 @@ ${rules.trim()}
 .$ {--strip:linear-gradient(90deg,var(--glow),#9385ff,#ffc986,#ffc1cb,var(--glow));border:1px solid transparent;background:linear-gradient(#16171b,#101014) padding-box,linear-gradient(#38383d 5%,#202126 55%,transparent) border-box,var(--strip) border-box;background-size:100% 100%,100% 100%,200% 100%;animation:$-flow var(--speed) linear infinite}
 .$::after{content:"";position:absolute;top:100%;left:20%;width:60%;height:4px;background:var(--strip);background-size:200% 100%;filter:blur(5px);animation:$-foot var(--speed) linear infinite}
 @keyframes $-flow{to{background-position:0 0,0 0,200% 0}}@keyframes $-foot{to{background-position:200% 0}}`);
-  add('zenith','Polar Aperture','内部氛围光','Compose','spark','#b1fff2',magic+'shiny-button.tsx','从 Shiny Button 的顶侧径向照明取样，细亮弧下方只留下薄薄一层内光。',`
-.$ {overflow:hidden;border-color:#43434c;background:#101115}
-.$::before{content:"";position:absolute;inset:0 -18%;background:radial-gradient(ellipse 45% 48% at 40% -10%,var(--glow),transparent),radial-gradient(ellipse 48% 40% at 69% -9%,#9a93ff,transparent);animation:$-travel var(--speed) ease-in-out infinite alternate}
-@keyframes $-travel{from{transform:translateX(-12%)}to{transform:translateX(14%) scaleY(1.35)}}`);
   add('silk','Silk Reflection','Shimmer','Refine','gem','#cbd6f1','https://ui.aceternity.com/components/tailwindcss-buttons','依据 Shimmer 示例的 200% 背景位移，在炭黑按钮表面缓缓掠过一道窄高光。',`
 .$ {border-color:#343547;background:linear-gradient(108deg,#101116 25%,#101116 40%,color-mix(in srgb,var(--glow) 16%,#101116) 49%,#101116 58%,#101116 80%);background-size:220% 100%;animation:$-reflect var(--speed) linear infinite}
 @keyframes $-reflect{from{background-position:180% 0}to{background-position:-3% 0}}`);

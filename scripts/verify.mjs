@@ -49,7 +49,7 @@ async function checkEffects() {
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
-   return ['offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
+   return ['maskPosition','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
   }).join('\n');
  };
  const names=[];
@@ -94,7 +94,7 @@ async function checkEffects() {
    input(key,key==='primary'?'#22ccaa':'#ee5522');
   }
   for(const slider of document.querySelectorAll('.special-field input')){
-   input(slider.id,slider.min);
+   input(slider.id,slider.id==='fx-direction'?180:slider.min);
    assert(snapshots(live,700)!==snapshots(copy,700),name+' inactive '+slider.id);
    input(slider.id,slider.max);
   }
@@ -106,6 +106,10 @@ try {
  await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
+ const unique=await evaluate("document.querySelectorAll('.tile[data-id=zenith]').length===0 && !!document.querySelector('.tile[data-id=smokepill]')");
+ assert(unique,'merged direction and smoke entries');
+ await visit('./?preset=zenith','.tile');
+ assert.equal(await evaluate("document.querySelector('#fx-direction')?.value"),'180');
  const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,10);
  console.log('10 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
