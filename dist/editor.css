@@ -17,3 +17,13 @@ fieldset{min-inline-size:0}legend+*{clear:both}fieldset>label[for=label]{display
 .frame{background:none}
 
 header>.export{margin-left:auto}
+
+.thumb .lumen-fireworks .mf-rocket,.thumb .lumen-fireworks .mf-spark {animation-iteration-count:infinite}
+.special-field select {width:100%;margin-top:.45rem}
+.thumb .lumen-fireworks .mf-spark {animation-delay:calc(var(--speed) * (var(--lag) - .32))}
+.thumb .lumen-fireworks .mf-rocket {animation-delay:calc(var(--speed) * -.32)}
+@media (prefers-reduced-motion:no-preference){
+ .tile:is(:hover,:focus-visible) .thumb [data-lit] * {animation-play-state:running!important}
+}
+
+@media(max-width:760px){.caption:has(a[href*="/buttons/"]) p{display:block}}

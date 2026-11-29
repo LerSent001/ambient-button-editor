@@ -13,6 +13,7 @@ const effects = (() => {
   const presets = {
     spectral:['#ffab62',5,13], horizonlight:['#9780ff',5,16], silver:['#353c4b',4,14], lower:['#ffc986',5,14],  smokepill:['#1d295c',5,32], silk:['#343547',4,14],
     codewiki:['#ffffff',15,28], dictation:['#be78ff',1.7,16],
+    capsule:['#665e59',1.8,40], tesla:['#251736',.6,12], swarm:['#1e142e',1.6,12], fireworks:['#150e21',1.3,12],
     prism:['#8af4ff',3.8,28], comet:['#33505c',2.3,13]
   };
   const list = [];
@@ -60,14 +61,21 @@ ${rules.trim()}
       dictation: 'Copyright (c) 2026 dsh-siri-voice contributors',
     }[id];
     if (originalLicense) css = '/* '+"MIT License\n\nOWNER\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.".replace('OWNER',originalLicense)+' */\n'+css;
-    const surface = id==='codewiki' || id==='dictation' ? '<i class="lumen-surface" aria-hidden="true"></i>' : '';
+    const interactive = metalButtons.kinds.includes(id);
+    const surface = interactive ? metalButtons.surface(id) : id==='capsule' ? '<i class="mf-dots" aria-hidden="true"></i>' : id==='codewiki' || id==='dictation' ? '<i class="lumen-surface" aria-hidden="true"></i>' : '';
     const html = `<button type="button" class="${cls}">${surface}\n  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg>\n  <span class="lumen-label">${label}</span>\n</button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
       controls.push({key,title,min,max,initial,unit});
       css += '\n' + rule.replaceAll('@', '.'+cls).replaceAll('VALUE', 'var(--lumen-'+key+', '+initial+unit+')');
     }
-    if(id==='horizonlight'){
+    if(id==='capsule'){
+      controls.push({key:'mode',title:'点阵动作',min:0,max:2,initial:0,unit:'',options:['思考 · Thinking','聆听 · Listening','监测 · Monitoring']});
+      control('lamp','点阵亮度',35,100,100,'%','@ .mf-dots {opacity:VALUE}');
+    } else if(interactive){
+      const title={tesla:'电弧跨度',swarm:'萤群半径',fireworks:'烟花半径'}[id];
+      control('spread',title,50,165,100,'%','@ .mf-art,@ .mf-remnant {scale:VALUE;transform-origin:0 0}');
+    } else if(id==='horizonlight'){
       control('direction','光源方向',0,360,0,'deg','');
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     } else if(id==='smokepill'){
@@ -86,7 +94,7 @@ ${rules.trim()}
     } else {
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
-    list.push({ controls, id, name, category, label, css, html, source, description, primary:color, secondary, speed, radius });
+    list.push({ interactive, controls, id, name, category, label, css, html, source, description, primary:color, secondary, speed, radius });
   }
   const sean = 'https://x.com/seanaiux/status/2122693667572064713';
   const magic = 'https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/';
@@ -108,6 +116,28 @@ ${rules.trim()}
 .$ svg {display:none}
 .$::before {position:absolute;content:"";inset:0;background:var(--glow);mask-image:url(${smokeMask});mask-size:9600% 100%;mask-repeat:no-repeat;animation:$-curl var(--speed) steps(96,end) infinite}
 @keyframes $-curl{from{mask-position:0% 0}to{mask-position:101.05263158% 0}}`);
+  add('capsule','Capsule States','内部氛围光','Thinking','spark','#ffa135','https://metalforge.xyz/capsules','黑色胶囊左侧的琥珀点阵可以切换三种原型动作：游走的光点、随声起伏的光带，以及横向扫描的脉冲。',`
+.$ {min-width:9.5em;overflow:hidden;border-color:#171514;background:#030303;color:#665e59;font-weight:500;gap:.65em;box-shadow:0 .25em .9em #0005}
+.$ > svg {display:none}
+.$ .lumen-label {font-size:1.17em;color:transparent;background:linear-gradient(105deg,#665e59 20%,color-mix(in srgb,var(--glow) 34%,#ccc1b2) 43%,#665e59 65%);background-size:230% 100%;background-clip:text;animation:$-word var(--speed) ease-in-out infinite alternate}
+.$ .mf-dots {position:relative;display:block;flex:none;width:1.98em;height:1.98em;--dots:radial-gradient(circle closest-side,#000 66%,transparent 82%) 0 0 / calc(100% / 7) calc(100% / 7);background:radial-gradient(circle closest-side,color-mix(in srgb,var(--glow) 19%,#050301) 67%,transparent 82%) 0 0 / calc(100% / 7) calc(100% / 7)}
+
+.$ .mf-dots::before,.$ .mf-dots::after {content:"";position:absolute;inset:0;background:radial-gradient(circle closest-side,#ffda69 0% 22%,var(--glow) 48%,transparent 100%) no-repeat;background-size:56% 56%;animation:$-wander var(--speed) linear infinite}
+.$ .mf-dots::before {mask:var(--dots)}
+.$ .mf-dots::after {filter:blur(.1em);opacity:.22}
+.$[data-mode="1"] .mf-dots::before,.$[data-mode="1"] .mf-dots::after {background:radial-gradient(ellipse at center,#ffda76 5%,var(--glow) 40%,transparent 75%) center / 132% 100% no-repeat;animation:$-listen var(--speed) ease-in-out infinite}
+.$[data-mode="2"] .mf-dots::before,.$[data-mode="2"] .mf-dots::after {background:radial-gradient(ellipse closest-side,#ffdd70,var(--glow) 50%,transparent) no-repeat,radial-gradient(ellipse closest-side,#ffe294,var(--glow) 52%,transparent) no-repeat;background-size:38% 100%,45% 26%;animation:$-scan var(--speed) linear infinite}
+@keyframes $-wander {0%,100%{background-position:0 58%}15%{background-position:36% 3%}33%{background-position:99% 19%}55%{background-position:52% 100%}75%{background-position:5% 20%}88%{background-position:72% 73%}}
+@keyframes $-listen {0%,46%,100%{transform:scaleY(.26)}16%,72%{transform:scaleY(.95)}31%,87%{transform:scaleY(.5)}}
+@keyframes $-scan {0%{background-position:72% 70%,-45% 70%;background-size:30% 8%,45% 26%}47%{background-position:72% 70%,56% 70%;background-size:30% 8%,45% 26%}60%{background-position:72% 50%,75% 70%;background-size:44% 100%,45% 26%}75%,100%{background-position:72% 70%,145% 70%;background-size:30% 8%,45% 26%}}
+@keyframes $-word {from{background-position:0 0}to{background-position:100% 0}}
+@media(prefers-reduced-motion:reduce){.$ .mf-dots::before,.$ .mf-dots::after{animation:none!important}}
+`);
+  for(const [id,name,category,color,description] of [
+    ['swarm','Swarm','内部氛围光','#ffdf80','按住按钮并移动手指，萤火在触点附近聚集、盘旋。松开后光点消退。'],
+    ['tesla','Tesla','内部氛围光','#d3a5ff','按住任意位置，明亮的分叉电弧从触点向边缘跳动。松开会在该处留下淡淡的电痕。'],
+    ['fireworks','Fireworks','Sparkle','#d6fc78','点按按钮，光迹从下方升到触点，在按钮内部炸开并逐渐熄灭。再次点按即可重放。']
+  ]) add(id,name,category,'Press anywhere','spark',color,'https://metalforge.xyz/buttons/'+id,description,metalButtons.rules(id));
   add('silver','Silver Trace','描边光边','Continue','orbit','#eef4ff',magic+'shimmer-button.tsx','暗银轮廓上只有一小束白光绕行，内侧保留玻璃反光。',`
 @property --$-phase {syntax:"<angle>";inherits:false;initial-value:66deg}
 .$ {border:1px solid transparent;background:linear-gradient(#17191f,#101116) padding-box,conic-gradient(from var(--$-phase),#353c4b 0 78%,var(--glow) 94%,#353c4b 99%) border-box;box-shadow:inset 0 -4px 7px #ffffff0d;animation:$-spin var(--speed) linear infinite}

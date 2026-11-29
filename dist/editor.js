@@ -48,21 +48,35 @@ function makeButton(){
  const t=document.createElement('template');t.innerHTML=current.html;const b=t.content.firstElementChild;
  b.querySelector('.lumen-label').textContent=settings.label;b.style.setProperty('--lumen-primary',settings.primary);b.style.setProperty('--lumen-secondary',settings.secondary);b.style.setProperty('--lumen-speed',settings.speed+'s');b.style.setProperty('--lumen-radius',settings.radius+'px');b.style.fontSize=settings.size+'px';
  for(const {key,unit} of current.controls)b.style.setProperty('--lumen-'+key,settings[key]+unit);
+ if(current.id==='capsule') b.dataset.mode=settings.mode;
  return b;
 }
 function markup(){const w=document.createElement('span');w.style.display='inline-grid';if(settings.glow)w.style.filter='drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)';w.append(makeButton());return w}
-function code(){return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'}
+function code(){
+ const binding=current.interactive?'\n<script>('+metalButtons.bind.toString()+')(document.currentScript.previousElementSibling.querySelector("button"),'+JSON.stringify(current.id)+');</script>':'';
+ return markup().outerHTML+binding+'\n\n<style>\n'+current.css+'\n</style>'}
 function update(){
  persist();
  const sample=$('#sample'),old=sample.querySelector('button'),wrap=markup();
- if(old&&old.className===wrap.firstChild.className){old.style.cssText=wrap.firstChild.style.cssText;old.querySelector('.lumen-label').textContent=settings.label;sample.firstChild.style.cssText=wrap.style.cssText}else sample.replaceChildren(wrap);
+ if(old&&old.className===wrap.firstChild.className){old.style.cssText=wrap.firstChild.style.cssText;if(current.id==='capsule')old.dataset.mode=settings.mode;old.querySelector('.lumen-label').textContent=settings.label;sample.firstChild.style.cssText=wrap.style.cssText}else {sample.replaceChildren(wrap);if(current.interactive)metalButtons.bind(wrap.firstChild,current.id)}
  $('.frame').style.setProperty('--light',settings.primary);
  for(const k of ['primary','secondary'])$('#'+k).nextElementSibling.textContent=settings[k].toUpperCase();
 }
 function specialControls(){
  document.querySelectorAll('.special-field').forEach(el=>el.remove());
- for(const {key,title,min,max,unit} of current.controls){
+ for(const {key,title,min,max,unit,options} of current.controls){
   const row=document.createElement('div');row.className='special-field';
+  if(options){
+   const label=document.createElement('label'), select=document.createElement('select');
+   label.textContent=title;select.id='fx-'+key;label.htmlFor=select.id;
+   options.forEach((text,value)=>select.add(new Option(text,value)));select.value=settings[key];
+   select.onchange=()=>{const previous=settings[key];settings[key]=Number(select.value);
+    if(current.id==='capsule'&&key==='mode'){
+     const words=['Thinking','Listening','Monitoring'];if(settings.label===words[previous])$('#label').value=settings.label=words[settings[key]];
+    }
+    update()};
+   row.append(label,select);$('#sliders').append(row);continue;
+  }
   row.innerHTML='<div class="rangehead"><label></label><output></output></div><input type="range">';
   const slider=row.lastChild, label=row.querySelector('label'), output=row.querySelector('output');
   slider.id='fx-'+key;label.htmlFor=slider.id;label.textContent=title;
@@ -72,8 +86,8 @@ function specialControls(){
  }
 }
 function controls(){specialControls();for(const k of ['label','primary','secondary'])$('#'+k).value=settings[k];for(const [k,,,,,unit] of fields){$('#'+k).value=settings[k];$('#'+k).previousElementSibling.querySelector('output').textContent=settings[k]+unit}update()}
-function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls()}
-function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
+function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;$('.topline > span:last-child').textContent=e.interactive?'HTML + CSS + JS':'HTML + CSS';$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls()}
+function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');if(e.interactive)thumb.firstElementChild.setAttribute('data-lit','');thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
 $('#category').onchange=tiles;
 for(const k of ['label','primary','secondary'])$('#'+k).oninput=e=>{settings[k]=e.target.value;update()};
 $('#reset').onclick=()=>{settings=cache[current.id]=defaults(current);controls()};
@@ -83,6 +97,6 @@ $('#pause').onclick=()=>{paused=!paused;$('#sample').classList.toggle('paused',p
 $('#dots').onclick=()=>$('#dots').setAttribute('aria-pressed',!$('.canvas').classList.toggle('plain'));
 function showCode(){$('textarea').value=code();if(!$('dialog').open)$('dialog').showModal()}
 function message(s){$('.toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('.toast').textContent='',2000)}
-async function copy(){try{await navigator.clipboard.writeText(code());message('已复制当前按钮的 HTML + CSS');if($('dialog').open)$('dialog').close()}catch{showCode();$('textarea').select()}}
+async function copy(){try{await navigator.clipboard.writeText(code());message('已复制当前按钮的成品代码');if($('dialog').open)$('dialog').close()}catch{showCode();$('textarea').select()}}
 $('#view').onclick=showCode;$('.close').onclick=()=>$('dialog').close();$('#copy').onclick=copy;$('#dialogCopy').onclick=copy;
 current=effects.find(e=>e.id===(legacyTop?'horizonlight':requested));tiles();

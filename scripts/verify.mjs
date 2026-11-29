@@ -27,7 +27,9 @@ async function evaluate(expression) {
  return r.result.value;
 }
 async function visit(path,ready) {
- await command('Page.navigate',{url:new URL(path,site).href});
+ const url=new URL(path,site);
+ for(const [key,value] of new URL(site).searchParams)if(!url.searchParams.has(key))url.searchParams.set(key,value);
+ await command('Page.navigate',{url:url.href});
  for (let n=0;n<100;n++) {
   if(await evaluate('!!document.querySelector('+JSON.stringify(ready)+')')) return;
   await new Promise(resolve=>setTimeout(resolve,100));
@@ -47,9 +49,11 @@ async function checkEffects() {
   for(const a of animations){a.pause();a.currentTime=time}
   const layers=[[button,null],[button,'::before'],[button,'::after'],[button.querySelector('span'),null]];
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
+  for(const node of button.querySelectorAll('.mf-art,.mf-fly:first-child,.mf-strike,.mf-core,.mf-spark:nth-child(3),.mf-rocket'))layers.push([node,null]);
+  const dots=button.querySelector('.mf-dots');if(dots)layers.push([dots,null],[dots,'::before']);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
-   return ['maskPosition','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
+   return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
   }).join('\n');
  };
  const names=[];
@@ -80,6 +84,7 @@ async function checkEffects() {
   assert(copy.textContent===live.textContent,name+' label');
   assert(getComputedStyle(copy).borderRadius==='18px' && getComputedStyle(copy).fontSize==='19px',name+' dimensions');
   assert(getComputedStyle(copy.parentElement).filter===getComputedStyle(live.parentElement).filter,name+' outer glow');
+  if(live.querySelector('.mf-field'))for(const b of [live,copy])b.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));
   const samples=new Set();
   for(const time of [0,550,1100,1440,1700]){
    const a=snapshots(live,time), b=snapshots(copy,time);
@@ -98,6 +103,16 @@ async function checkEffects() {
    assert(snapshots(live,700)!==snapshots(copy,700),name+' inactive '+slider.id);
    input(slider.id,slider.max);
   }
+  if(name==='capsule'){
+   const mode=document.querySelector('#fx-mode');mode.value='2';mode.dispatchEvent(new Event('change'));
+   assert(live.dataset.mode==='2' && !live.isEqualNode(copy),'capsule state selection');
+   assert(code().includes('data-mode="2"'),'capsule state export');
+  }
+  if(live.querySelector('.mf-field')){
+   for(const b of [live,copy])b.dispatchEvent(new KeyboardEvent('keyup',{key:' '}));
+   if(name!=='fireworks')assert(!live.hasAttribute('data-lit')&&!copy.hasAttribute('data-lit'),name+' release');
+   if(name==='tesla')assert(copy.querySelector('.mf-remnant'),'missing discharge trace');
+  }
   frame.remove();names.push(name);
  }
  return names;
@@ -110,8 +125,8 @@ try {
  assert(unique,'merged direction and smoke entries');
  await visit('./?preset=zenith','.tile');
  assert.equal(await evaluate("document.querySelector('#fx-direction')?.value"),'180');
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,10);
- console.log('10 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,14);
+ console.log('14 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -128,7 +143,19 @@ try {
  })()`);assert(behavior,'reset, pause or grid');
  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  assert.equal(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).length"),0);
- console.log('Draft recovery and mobile controls passed.');
+ await command('Emulation.setEmulatedMedia',{features:[]});
+ await command('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ for(const id of ['swarm','tesla','fireworks']){
+  const rect=await evaluate(`document.querySelector('[data-id="${id}"]').click();document.querySelector('#reset').click();window.scrollTo(0,0);document.querySelector('#sample button').getBoundingClientRect().toJSON()`);
+  const point={x:rect.left+rect.width*.38,y:rect.top+rect.height*.5};
+  await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  assert(await evaluate("document.querySelector('#sample button').hasAttribute('data-lit')"),id+' touch start');
+  await command('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...point,x:rect.left+rect.width*.65}]});
+  if(id!=='fireworks')assert(await evaluate("parseFloat(document.querySelector('#sample .mf-field').style.getPropertyValue('--press-x'))>60"),id+' drag');
+  await command('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  if(id!=='fireworks')assert(await evaluate("!document.querySelector('#sample button').hasAttribute('data-lit')"),id+' touch release');
+ }
+ console.log('Draft recovery, mobile controls and touch interactions passed.');
 } finally {
  socket.close();await fetch(debuggerUrl+'/json/close/'+target.id);
 }

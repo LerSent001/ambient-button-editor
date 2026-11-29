@@ -27,7 +27,9 @@ async function evaluate(expression) {
  return r.result.value;
 }
 async function visit(path,ready) {
- await command('Page.navigate',{url:new URL(path,site).href});
+ const url=new URL(path,site);
+ for(const [key,value] of new URL(site).searchParams)if(!url.searchParams.has(key))url.searchParams.set(key,value);
+ await command('Page.navigate',{url:url.href});
  for (let n=0;n<100;n++) {
   if(await evaluate('!!document.querySelector('+JSON.stringify(ready)+')')) return;
   await new Promise(resolve=>setTimeout(resolve,100));
@@ -36,17 +38,20 @@ async function visit(path,ready) {
 }
 
 try {
- await command('Page.bringToFront',{});
+ await command('Page.bringToFront',{});await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
  await evaluate(`document.body.append(document.querySelector('#sample'));document.querySelector('#sample').style.cssText='position:fixed;inset:0 auto auto 0;width:300px;height:140px;display:grid;place-items:center;transform:none;max-width:none;background:#121218;z-index:9999';true`);
  const ids=await evaluate("Array.from(document.querySelectorAll('.tile'),t=>t.dataset.id)");
  let count=0;
- for(const id of ids){
+ const cases=ids.flatMap(id=>(id==='capsule'?[0,1,2]:[0]).map(mode=>({id,mode})));
+ for(const {id,mode} of cases){
   await evaluate(`(async()=>{
    document.querySelector('[data-id="${id}"]').click();
    document.querySelector('#reset').click();
    for(const el of document.querySelectorAll('.special-field input')){el.value=String((+el.min + +el.max)*.5);el.dispatchEvent(new Event('input'))}
+   const modes=document.querySelector('#fx-mode');
+   if(modes){modes.selectedIndex=${mode};modes.dispatchEvent(new Event('change'))}
    await copy();
    const snippet=await navigator.clipboard.readText();
    const frame=document.createElement('iframe');frame.id='independent';
@@ -55,11 +60,12 @@ try {
    frame.srcdoc='<!doctype html><style>html,body{margin:0;width:100%;height:100%}body{display:grid;place-items:center;background:#121218}button{font:32px Georgia;padding:25px;text-transform:uppercase;border:6px solid red}button svg{width:34px;height:34px}</style>'+snippet;
    document.body.append(frame);await ready;
    for(const b of [document.querySelector('#sample button'),frame.contentDocument.querySelector('button')]){
-    for(const a of b.getAnimations({subtree:true})){a.pause();await a.ready}
+    if(b.querySelector('.mf-field'))b.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));
+    const animations=b.getAnimations({subtree:true});for(const a of animations)a.pause();await Promise.all(animations.map(a=>a.ready))
    }
    return true;
   })()`);
-  for(const time of [350,1750,3150]){
+  for(const time of (id==='fireworks'?[120,340,650]:[350,1750,3150])){
    await evaluate(`for(const b of [document.querySelector('#sample button'),document.querySelector('#independent').contentDocument.querySelector('button')])for(const a of b.getAnimations({subtree:true}))a.currentTime=${time};true`);
    const pixels=[];
    for(const visible of [false,true]){
