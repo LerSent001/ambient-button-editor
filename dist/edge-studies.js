@@ -38,7 +38,8 @@ const edgeStudies = (() => {
   }
   function surface(id) {
     if(ring(id)){
-      return '<i class="ls-optics"><b class="ls-plane"><b class="ls-rotor"><b class="ls-ink"></b></b></b></i>';
+      const edges=['top','tr','right','br','bottom','bl','left','tl'];
+      return '<i class="ls-optics"><i class="ls-track">'+edges.map(edge=>'<b class="ls-'+edge+'"></b>').join('')+'</i></i>';
     }
     const layers = id==='krakenscatter'
       ? '<b class="ls-kraken-volume"></b><b class="ls-far">'+bubbleCloud(64,378,false)+'</b><b class="ls-bokeh">'+bubbleCloud(14,835,true)+'</b>'
@@ -103,22 +104,45 @@ const edgeStudies = (() => {
       return `--ink-${hex}:rgb(from var(${secondary?'--lumen-secondary':'--glow'}) ${channels.join(' ')});`;
     });
     const stops=rest.map((hex,i)=>`color-mix(in srgb,var(--ink-${exposure[i]}) var(--$-exposure),var(--ink-${hex}))`);
-    const gradient=[...stops,stops[0]].join(',');
-    // The inverse scale preserves the initial color map on the rectangular button.
-    // Turning the normalized plane prevents the long edges from flashing past the corners.
+    // One periodic ramp, unwrapped along the actual rim centreline. A straight
+    // section uses pixels. A corner maps the same distances to a quarter circle.
+    stops.push(stops[0]+' calc(var(--from) + var(--span))');
+    stops[0]+=' var(--from)';
+    const metalEdge=id==='liquidsend' ? `
+.$::before {content:"";position:absolute;inset:var(--lumen-rim);border-radius:max(0px,calc(var(--lumen-radius) - var(--lumen-rim)));
+ padding:clamp(.5px,calc(var(--lumen-rim) * .42),.9px);background:linear-gradient(160deg,var(--ink-62647b),var(--ink-363f5e) 36%,var(--ink-1e1e24) 65%,var(--ink-707288));
+ mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+.$ .ls-track::after {content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ box-shadow:inset 0 0 0 min(.55px,calc(var(--lumen-rim) * .26)) color-mix(in srgb,var(--ink-9292a8) 72%,transparent)}` : '';
     return `
-@property --$-exposure {syntax:"<percentage>";inherits:false;initial-value:0%}
-.$ {container-type:size}
+@property --$-exposure {syntax:"<percentage>";inherits:true;initial-value:0%}
+@property --$-walk {syntax:"<number>";inherits:true;initial-value:0}
+.$ {container-type:size;
+ ${inks.join('\n')}}
 .$ .ls-optics {position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;padding:var(--lumen-rim);
- mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;overflow:hidden;transform:translateZ(0)}
-.$ .ls-plane {--side:max(150cqw,150cqh);position:absolute;left:50%;top:50%;width:var(--side);height:var(--side);
- transform:translate(-50%,-50%) scaleY(tan(atan2(100cqh,100cqw)))}
-.$ .ls-rotor {position:absolute;inset:0;direction:ltr;transform:rotate(var(--lumen-direction,0deg));animation:$-clockwise var(--speed) linear infinite;will-change:transform}
-.$ .ls-ink {position:absolute;inset:0;transform:scaleY(tan(atan2(100cqw,100cqh)));${inks.join('\n')}
- background:conic-gradient(${gradient});animation:$-expose var(--speed) ease-in-out infinite}
+ mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;overflow:hidden}
+.$ .ls-track {position:absolute;inset:0;display:grid;border-radius:inherit;
+ --bend:max(var(--lumen-rim),min(var(--lumen-radius),50cqw,50cqh));
+ --h:calc(100cqw - 2 * var(--bend));--v:calc(100cqh - 2 * var(--bend));
+ --arc:calc(pi * .5 * (var(--bend) - var(--lumen-rim) / 2));
+ --half:calc(var(--h) + var(--v) + 2 * var(--arc));--loop:calc(2 * var(--half));
+ --travel:calc(var(--loop) * (var(--$-walk) + tan(atan2(var(--lumen-direction,0deg),1turn))) + var(--h) / 2);
+ grid-template:var(--bend) 1fr var(--bend) / var(--bend) 1fr var(--bend);
+ grid-template-areas:"tl top tr" "left . right" "bl bottom br";direction:ltr;
+ animation:$-clockwise var(--speed) linear infinite,$-expose var(--speed) ease-in-out infinite}
+.$ .ls-track>b {display:block;--colors:${stops.join(',')};--from:calc(var(--travel) - var(--start));--span:var(--loop);background:repeating-linear-gradient(var(--bearing),var(--colors))}
+.$ .ls-track>:is(.ls-tr,.ls-br,.ls-bl,.ls-tl) {--from:calc(90deg * tan(atan2(var(--travel) - var(--start),var(--arc))));--span:calc(90deg * tan(atan2(var(--loop),var(--arc))));background:repeating-conic-gradient(from var(--bearing) at var(--pivot),var(--colors))}
+.$ .ls-top {grid-area:top;--start:0px;--bearing:90deg}
+.$ .ls-tr {grid-area:tr;--start:var(--h);--bearing:0deg;--pivot:0% 100%}
+.$ .ls-right {grid-area:right;--start:calc(var(--h) + var(--arc));--bearing:180deg}
+.$ .ls-br {grid-area:br;--start:calc(var(--half) - var(--arc));--bearing:90deg;--pivot:0% 0%}
+.$ .ls-bottom {grid-area:bottom;--start:var(--half);--bearing:270deg}
+.$ .ls-bl {grid-area:bl;--start:calc(var(--half) + var(--h));--bearing:180deg;--pivot:100% 0%}
+.$ .ls-left {grid-area:left;--start:calc(var(--half) + var(--h) + var(--arc));--bearing:0deg}
+.$ .ls-tl {grid-area:tl;--start:calc(var(--loop) - var(--arc));--bearing:270deg;--pivot:100% 100%}
 @keyframes $-expose {0%,100%{--$-exposure:0%}${profile.peak}%{--$-exposure:100%}}
-@keyframes $-clockwise {from{transform:rotate(var(--lumen-direction,0deg))}to{transform:rotate(calc(var(--lumen-direction,0deg) + 1turn))}}
-`;
+@keyframes $-clockwise {to{--$-walk:1}}
+${metalEdge}`;
   }
   // The source edge and the emitter rotate together; the button and its caption stay upright.
   const field = `
@@ -163,6 +187,6 @@ const edgeStudies = (() => {
 .$ .ls-mote:nth-child(3n) {background:var(--lumen-secondary);box-shadow:0 0 2px var(--lumen-secondary)}
 @keyframes $-ascend {0%{opacity:0;transform:translate(0,1px) scale(.55)}16%{opacity:var(--on)}48%{opacity:calc(var(--on)*.85);transform:translate(calc(var(--drift)*.36),calc(var(--rise)*-.49)) scale(1)}100%{opacity:0;transform:translate(var(--drift),calc(-1*var(--rise))) scale(.32)}}
 `;
-  const reduced = '\n@media(prefers-reduced-motion:reduce){.$ .ls-axis * {animation:none!important}.$ .ls-mote {opacity:calc(var(--on)*.7);transform:translateY(calc(var(--rise)*var(--delay)))}}';
+  const reduced = '\n@media(prefers-reduced-motion:reduce){.$ .ls-mote {opacity:calc(var(--on)*.7);transform:translateY(calc(var(--rise)*var(--delay)))}}';
   return {ids,ring,surface,css:id=>(ring(id)?opticalRing(id):id==='krakenscatter'?kraken:id==='risingmotes'?dust:shield)+reduced};
 })();

@@ -40,7 +40,7 @@ const effects = (() => {
 .$:focus-visible {outline:2px solid white;outline-offset:4px}
 ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
 @media (prefers-reduced-motion: reduce) {
-  .$, .$ *, .$ *::after, .$ *::before { animation: none !important; transition: none !important; }
+  .$:not([data-motion-preview]), .$:not([data-motion-preview]) *, .$:not([data-motion-preview]) *::after, .$:not([data-motion-preview]) *::before { animation: none !important; transition: none !important; }
 }`.trim().replaceAll('$', cls);
     if (source.includes("github.com/magicuidesign/")) css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
     const originalLicense = {
@@ -79,7 +79,9 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
     } else {
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
-    list.push({ controls, id, name, category, css, html, source, description, primary:color, secondary, speed });
+    list.push({ controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
+      // The smoke atlas contains 96 poses. Keep at least 15 updates per second.
+      maxPeriod:id==='smokepill'?96/15:20 });
   }
   const sean = 'https://x.com/seanaiux/status/2122693667572064713';
   const magic = 'https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/';

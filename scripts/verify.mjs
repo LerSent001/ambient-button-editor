@@ -51,7 +51,7 @@ async function checkEffects() {
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
-  for(const node of button.querySelectorAll('.ls-optics,.ls-rotor,.ls-ink,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote'))layers.push([node,null]);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
    return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
@@ -63,6 +63,23 @@ async function checkEffects() {
   const name=tile.dataset.id;
   // Reset ensures the same baseline when the suite runs twice.
   document.querySelector('#reset').click();
+  const thumb=tile.querySelector('.thumb div').firstElementChild;
+  assert(thumb.getAnimations({subtree:true}).every(a=>a.playState==='running'),name+' selected thumbnail frozen');
+  const speed=document.querySelector('#speed');
+  const main=document.querySelector('#sample button');
+  const animations=main.getAnimations({subtree:true});
+  await Promise.all(animations.map(a=>a.ready));
+  for(const a of animations)a.currentTime=a.effect.getTiming().duration*.47;
+  for(const seconds of [speed.min,speed.max,1.37,speed.max,speed.min]){
+   const before=animations.map(a=>a.currentTime/a.effect.getTiming().duration);
+   input('speed',seconds);
+   animations.forEach((a,i)=>{
+    assert(Math.abs(a.currentTime/a.effect.getTiming().duration-before[i])<.001,name+' phase jumped on retiming');
+   });
+  }
+  const first=animations[0].currentTime;
+  await new Promise(r=>setTimeout(r,90));
+  assert(animations[0].currentTime>first && animations[0].playState==='running',name+' stopped after scrubbing');
   input('label','试用 <&> '+name);
   input('primary','#22ccaa'); input('secondary','#ee5522');
   for(const slider of document.querySelectorAll('.special-field input'))input(slider.id,slider.max);
@@ -117,23 +134,6 @@ try {
   assert.equal(await evaluate("!!document.querySelector('.tile[data-id="+id+"]')"),false);
  }
  const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,12);
- for(const id of ['prismhome','liquidsend']){
-  const angles=await evaluate(`(()=>{
-   document.querySelector('[data-id="${id}"]').click();document.querySelector('#reset').click();
-   const layer=document.querySelector('#sample .ls-rotor');
-   const animation=layer.getAnimations()[0];animation.pause();
-   const duration=animation.effect.getTiming().duration;
-   return Array.from({length:121},(_,i)=>{
-    animation.currentTime=duration*i/120;
-    const m=new DOMMatrixReadOnly(getComputedStyle(layer).transform);
-    return Math.atan2(m.b,m.a)*180/Math.PI;
-   });
-  })()`);
-  // Unwrap atan2 at ±180° and check each signed step, including the seam.
-  const steps=angles.slice(1).map((angle,i)=>(angle-angles[i]+540)%360-180);
-  assert(steps.every(delta=>Math.abs(delta-3)<.02),id+' reversed or uneven rotation');
-  assert(Math.abs(steps.reduce((a,b)=>a+b,0)-360)<.02,id+' incomplete turn');
- }
  console.log('12 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
@@ -152,6 +152,10 @@ try {
  })()`);assert(behavior,'reset, pause or grid');
  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  assert.equal(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).length"),0);
+ assert.equal(await evaluate("document.querySelector('#pause').textContent"),'播放');
+ await evaluate("document.querySelector('#pause').click()");
+ assert(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).some(a=>a.playState==='running')"));
+ assert(!await evaluate("code().includes('data-motion-preview=')"),'preview override leaked into markup');
  await command('Emulation.setEmulatedMedia',{features:[]});
  await visit('./?preset=tesla','.tile');
  assert.equal(await evaluate("document.querySelector('.tile[aria-pressed=true]').dataset.id"),'spectral');

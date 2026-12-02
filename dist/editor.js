@@ -2,7 +2,8 @@ const $=s=>document.querySelector(s);
 const style=document.createElement('style');
 style.textContent=effects.map(e=>e.css).join('\n');
 document.head.append(style);
-let current, settings, zoom=150, paused=false, toastTimer;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let current, settings, zoom=150, paused=reducedMotion.matches, manualPlay=false, toastTimer;
 const fields=[
  ['speed','动画周期',.5,20,.01,'s'],
  ['radius','圆角',0,48,1,'px'],
@@ -39,7 +40,7 @@ for (const effect of effects) {
  if (!draft || typeof draft !== 'object') continue;
  const value=defaults(effect);
  for(const key of ['primary','secondary'])if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
- for(const [key,,min,max] of fields)if(key in value && Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
+ for(const [key,,min,max] of fields)if(key in value && Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,key==='speed'?effect.maxPeriod:max);
  for(const {key,min,max} of effect.controls)if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
  cache[effect.id]=value;
 }
@@ -52,7 +53,12 @@ for(const [key,title,min,max,step,unit] of fields){
  const row=document.createElement('div');
  row.innerHTML='<div class="rangehead"><label for="'+key+'">'+title+'</label><output></output></div><input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">';
  $(key in shared?'#faceSliders':'#sliders').append(row);
- row.lastChild.oninput=()=>{owner(key)[key]=+row.lastChild.value;row.querySelector('output').textContent=owner(key)[key]+unit;update()};
+ row.lastChild.oninput=()=>{
+  const value=row.lastChild.valueAsNumber;
+  row.querySelector('output').textContent=value+unit;
+  if(key==='speed')changePeriod(value);
+  else {owner(key)[key]=value;update()}
+ };
 }
 function defaults(e){
  return {...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
@@ -69,6 +75,24 @@ function paint(button,e,values){
  button.style.setProperty('--lumen-secondary',values.secondary);
  button.style.setProperty('--lumen-speed',values.speed+'s');
  for(const {key,unit} of e.controls)button.style.setProperty('--lumen-'+key,values[key]+unit);
+}
+function changePeriod(next){
+ const previous=settings.speed;
+ if(previous===next || !Number.isFinite(next))return;
+ const button=$('#sample button');
+ const thumb=document.querySelector('.tile[aria-pressed=true] .thumb div')?.firstElementChild;
+ const animations=[...button.getAnimations({subtree:true}),...(thumb?.getAnimations({subtree:true})??[])];
+ const times=animations.map(animation=>animation.currentTime);
+ settings.speed=next;
+ button.style.setProperty('--lumen-speed',next+'s');
+ thumb?.style.setProperty('--lumen-speed',next+'s');
+ // CSS duration edits reinterpret elapsed time from the start. Preserve each
+ // layer's phase, including animations with a negative delay proportional to speed.
+ getComputedStyle(button).getPropertyValue('--lumen-speed');
+ animations.forEach((animation,i)=>{
+  if(times[i]!==null)animation.currentTime=times[i]*next/previous;
+ });
+ persist();
 }
 function markup(){
  const template=document.createElement('template');template.innerHTML=current.html;
@@ -92,8 +116,10 @@ function update(){
   paint(old,current,settings);
   old.parentElement.style.filter=settings.glow?'drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)':'';
  }
+ sample.querySelector('button').toggleAttribute('data-motion-preview',manualPlay);
  for(const tile of document.querySelectorAll('.tile')){
   const face=tile.querySelector('.thumb div').firstElementChild;
+  face.toggleAttribute('data-motion-preview',manualPlay && tile.dataset.id===current.id);
   if(tile.dataset.id===current.id)paint(face,current,settings);else applyFace(face);
  }
  for(const key of ['primary','secondary','base'])$('#'+key).nextElementSibling.textContent=owner(key)[key].toUpperCase();
@@ -110,8 +136,15 @@ function specialControls(){
   $('#sliders').append(row);
  }
 }
-function controls(){specialControls();for(const k of ['label','primary','secondary','base'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
-function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls()}
+function controls(){$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
+function syncThumbnail(){
+ const live=$('#sample button').getAnimations({subtree:true});
+ const thumb=$('.tile[aria-pressed=true] .thumb div')?.firstElementChild;
+ thumb?.getAnimations({subtree:true}).forEach((a,i)=>{
+  if(live[i]?.animationName===a.animationName && live[i].currentTime!==null)a.currentTime=live[i].currentTime;
+ });
+}
+function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls();syncThumbnail()}
 function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');paint(thumb.firstElementChild,e,cache[e.id]||defaults(e));thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
 $('#category').onchange=tiles;
 for(const k of ['label','primary','secondary','base'])$('#'+k).oninput=e=>{owner(k)[k]=e.target.value;update()};
@@ -119,7 +152,16 @@ $('#reset').onclick=()=>{settings=cache[current.id]=defaults(current);controls()
 $('#resetFace').onclick=()=>{Object.assign(shared,sharedDefaults);controls()};
 function magnify(n){zoom=Math.max(50,Math.min(200,zoom+n));$('#scale').textContent=zoom+'%';$('#sample').style.setProperty('--zoom',zoom/100)}
 $('#minus').onclick=()=>magnify(-25);$('#plus').onclick=()=>magnify(25);
-$('#pause').onclick=()=>{paused=!paused;$('#sample').classList.toggle('paused',paused);$('#pause').textContent=paused?'播放':'暂停'};
+function playback(){
+ document.body.classList.toggle('preview-paused',paused);
+ $('#sample').classList.toggle('paused',paused);
+ $('.tile[aria-pressed=true] .thumb div')?.firstElementChild.toggleAttribute('data-motion-preview',manualPlay);
+ $('#sample button')?.toggleAttribute('data-motion-preview',manualPlay);
+ $('#pause').textContent=paused?'播放':'暂停';
+}
+$('#pause').onclick=()=>{paused=!paused;manualPlay=reducedMotion.matches;playback()};
+reducedMotion.addEventListener('change',()=>{manualPlay=false;paused=reducedMotion.matches;playback()});
+playback();
 $('#dots').onclick=()=>$('#dots').setAttribute('aria-pressed',!$('.canvas').classList.toggle('plain'));
 function showCode(){$('textarea').value=code();if(!$('dialog').open)$('dialog').showModal()}
 function message(s){$('.toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('.toast').textContent='',2000)}

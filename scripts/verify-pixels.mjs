@@ -37,6 +37,62 @@ async function visit(path,ready) {
  throw Error('Page did not become ready: '+path);
 }
 
+// Compare the painted profile along the centreline, including the ends of the
+// straights. Hold exposure fixed to distinguish transport from changing luminance.
+async function checkRimTravel(id){
+ const geometry=await evaluate(`(()=>{
+  document.querySelector('[data-id="${id}"]').click();
+  document.querySelector('#reset').click();document.querySelector('#resetFace').click();
+  const button=document.querySelector('#sample button'),rect=button.getBoundingClientRect();
+  return [rect.x,rect.y,rect.width,rect.height,parseFloat(getComputedStyle(button).borderRadius),+document.querySelector('#fx-rim').value]
+ })()`);
+ const images=[];
+ for(const phase of [0,.125,.25,.5,.875]){
+  await evaluate(`(async()=>{
+   const animations=document.querySelector('#sample button').getAnimations({subtree:true});
+   for(const a of animations){a.pause();a.currentTime=a.animationName.endsWith('-expose')?0:${phase}*a.effect.getTiming().duration}
+   await Promise.all(animations.map(a=>a.ready))
+  })()`);
+  images.push((await command('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:300,height:140,scale:3}})).data);
+ }
+ const errors=await evaluate(`(${sampleRim.toString()})(${JSON.stringify(geometry)},${JSON.stringify(images)})`);
+ assert(errors.every(error=>error<13),id+' rim transport RGB error '+errors.join(', '));
+}
+async function sampleRim([x,y,w,h,r,stroke],images){
+ const hLine=w-2*r,vLine=h-2*r,radius=r-stroke/2,arc=Math.PI*radius/2;
+ const lengths=[hLine,arc,vLine,arc,hLine,arc,vLine,arc];
+ const starts=lengths.map((_,i)=>lengths.slice(0,i).reduce((a,b)=>a+b,0));
+ const loop=lengths.reduce((a,b)=>a+b),n=720;
+ function position(s){
+  let i=starts.findLastIndex(start=>start<=s),d=s-starts[i];
+  const t=d/radius,c=Math.cos(t)*radius,b=Math.sin(t)*radius;
+  return [[r+d,stroke/2],[w-r+b,r-c],[w-stroke/2,r+d],[w-r+c,h-r+b],
+   [w-r-d,h-stroke/2],[r-b,h-r+c],[stroke/2,h-r-d],[r-c,r-b]][i];
+ }
+ const profiles=[];
+ for(const png of images){
+  const image=new Image();image.src='data:image/png;base64,'+png;await image.decode();
+  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+  const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+  const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  profiles.push(Array.from({length:n},(_,i)=>{
+   const [dx,dy]=position(i*loop/n);
+   const j=4*(Math.floor((y+dy)*3)*canvas.width+Math.floor((x+dx)*3));
+   return data.slice(j,j+3)
+  }));
+ }
+ return [1,2,4,7].map((eighth,k)=>{
+  let sum=0,count=0;
+  for(let i=0;i<n;i++){
+   const s=i*loop/n;
+   if(!starts.some(start=>Math.min(Math.abs(s-start),loop-Math.abs(s-start))<8))continue;
+   const expected=profiles[0][(i+n-eighth*n/8)%n],actual=profiles[k+1][i];
+   for(let c=0;c<3;c++){sum+=Math.abs(expected[c]-actual[c]);count++}
+  }
+  return sum/count;
+ });
+}
+
 try {
  await command('Page.bringToFront',{});await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
@@ -81,5 +137,7 @@ try {
   }
   await evaluate("document.querySelector('#independent').remove()");
  }
+ for(const id of ['prismhome','liquidsend'])await checkRimTravel(id);
+ console.log('Both rims transport their painted highlights clockwise across all eight tangent points.');
  console.log(ids.length+' presets, '+count+' clipboard screenshot comparisons within raster tolerance.');
 } finally {socket.close();await fetch(debuggerUrl+'/json/close/'+target.id)}
