@@ -50,6 +50,8 @@ async function checkEffects() {
   const layers=[[button,null],[button,'::before'],[button,'::after'],[button.querySelector('span'),null]];
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   for(const node of button.querySelectorAll('.mf-art,.mf-fly:first-child,.mf-strike,.mf-core,.mf-spark:nth-child(3),.mf-rocket'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.ls-medal,.ls-optics,.ls-slice,.ls-face,.ls-axis,.ls-film,.ls-bloom,.ls-mote'))layers.push([node,null]);
+  const medal=button.querySelector('.ls-medal');if(medal)layers.push([medal,'::after']);
   const dots=button.querySelector('.mf-dots');if(dots)layers.push([dots,null],[dots,'::before']);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
@@ -125,8 +127,8 @@ try {
  assert(unique,'merged direction and smoke entries');
  await visit('./?preset=zenith','.tile');
  assert.equal(await evaluate("document.querySelector('#fx-direction')?.value"),'180');
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,14);
- console.log('14 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,19);
+ console.log('19 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

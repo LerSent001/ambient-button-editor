@@ -4,7 +4,7 @@ style.textContent=effects.map(e=>e.css).join('\n');
 document.head.append(style);
 let current, settings, zoom=150, paused=false, toastTimer;
 const fields=[
- ['speed','动画周期',.5,20,.1,'s'],
+ ['speed','动画周期',.5,20,.01,'s'],
  ['radius','圆角',0,48,1,'px'],
  ['glow','外部光晕',0,24,1,'px'],
  ['size','文字大小',12,28,1,'px']

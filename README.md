@@ -16,7 +16,7 @@
 
 在独立 Chrome 测试配置中启用远程调试，启动本地站后执行 `CHROME_DEBUG_URL=http://127.0.0.1:9376 node scripts/verify.mjs http://127.0.0.1:8000/`（Node 22 或以上）。该测试在目标站点的测试配置中写入草稿并使用剪贴板，请使用临时浏览器配置。
 
-测试逐一调整 14 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
+测试逐一调整 19 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
 
 专属参数按预设显示。内光可调光源高度，流光边可调宽度，反射带可调角度，下沿投光可调光带宽度。参数同时作用于预览、独立导出与本地草稿。
 
@@ -34,3 +34,18 @@ Inner Horizon 的方向在 0–360° 间连续可调，原 Polar Aperture 链接
 | Swarm | 按住并移动，萤群跟随触点，可以调整聚集半径。 | [Swarm button](https://metalforge.xyz/buttons/swarm) |
 | Tesla | 按住产生分叉电弧，松开留下电痕，可以调整电弧跨度。 | [Tesla button](https://metalforge.xyz/buttons/tesla) |
 | Fireworks | 点按发射单枚烟花，可调整爆开半径，默认采用浅黄绿色。 | [Fireworks button](https://metalforge.xyz/buttons/fireworks) |
+
+
+## 原帖光效与定向粒子
+
+以下五款均可直接复制为 HTML + CSS。圆钮的角度控制转动反光，卡片与粒子款的角度控制转动光源所在的边。0° 从底部照入，90° 从左侧照入，180° 从顶部照入。
+
+| 预设 | 动作和可调参数 | 参考 |
+| --- | --- | --- |
+| Prism Home | 左侧 Home 徽章的色散高光在约 5 秒内展开、回落。可调反光角度和环宽。 | [tojawuzik 原帖](https://x.com/tojawuzik/status/2030958608112902316) |
+| Liquid Send | 右侧发送圆钮的银色反射、暗带和细小色散沿环变化，周期约 3.34 秒。可调反光角度和环宽。 | [Brett 原帖](https://x.com/BrettFromDJ/status/2002114751078543846) |
+| Grainient Shift | 将轮播里的金绿、玫红、蓝和紫四组卡片光场压进同一条局部光带，约 7.25 秒换完一轮。可调角度和光区高度。 | [Basit 原帖](https://x.com/basit_designs/status/2099771881159098710) |
+| Shield Bloom | 保留 Secure Shield 卡片底边往返的粉白亮核、紫色漫反射与细纹理。可调角度和光区高度。 | [Alex 原帖](https://x.com/alex_barashkov/status/1720489133401895106) |
+| Rising Motes | 依据按钮粒子发射器的做法编排独立光点，支持方向、6–44 个粒子与上升高度。 | [CSS Button Particles](https://bewelge.github.io/CSS-Button-Particles/) |
+
+两款圆形反光在 dist/rim-profiles.js 中保存视频样本的角向色标，运行时由 CSS 锥形渐变和相邻相位叠化重建。复制结果包含完整色标和关键帧。使用 OpenCV、NumPy 和 Pillow 可从参考视频重新采样，命令为 `python3 scripts/sample-rim-profiles.py home.mp4 send.mp4`。

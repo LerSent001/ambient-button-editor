@@ -44,12 +44,18 @@ try {
  await evaluate(`document.body.append(document.querySelector('#sample'));document.querySelector('#sample').style.cssText='position:fixed;inset:0 auto auto 0;width:300px;height:140px;display:grid;place-items:center;transform:none;max-width:none;background:#121218;z-index:9999';true`);
  const ids=await evaluate("Array.from(document.querySelectorAll('.tile'),t=>t.dataset.id)");
  let count=0;
- const cases=ids.flatMap(id=>(id==='capsule'?[0,1,2]:[0]).map(mode=>({id,mode})));
- for(const {id,mode} of cases){
+ const angled=['prismhome','liquidsend','grainshift','shieldbloom','risingmotes'];
+ const cases=ids.flatMap(id=>angled.includes(id)
+  ? [0,45,90,180,270].map(angle=>({id,mode:0,angle}))
+  : (id==='capsule'?[0,1,2]:[0]).map(mode=>({id,mode,angle:null})));
+ for(const {id,mode,angle} of cases){
   await evaluate(`(async()=>{
    document.querySelector('[data-id="${id}"]').click();
    document.querySelector('#reset').click();
-   for(const el of document.querySelectorAll('.special-field input')){el.value=String((+el.min + +el.max)*.5);el.dispatchEvent(new Event('input'))}
+   if(${angle!==null}){
+    const direction=document.querySelector('#fx-direction');
+    direction.value=${angle};direction.dispatchEvent(new Event('input'));
+   }else for(const el of document.querySelectorAll('.special-field input')){el.value=String((+el.min + +el.max)*.5);el.dispatchEvent(new Event('input'))}
    const modes=document.querySelector('#fx-mode');
    if(modes){modes.selectedIndex=${mode};modes.dispatchEvent(new Event('change'))}
    await copy();

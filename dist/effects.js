@@ -11,6 +11,8 @@ const effects = (() => {
   };
   // Palette anchors are actual painted stops, shadows or surfaces in each recipe.
   const presets = {
+    prismhome:['#ffcc80',4.98,30], liquidsend:['#353538',3.34,30], grainshift:['#8bfffc',7.25,15],
+    shieldbloom:['#f389ff',3,15], risingmotes:['#e5d4ff',3.6,15],
     spectral:['#ffab62',5,13], horizonlight:['#9780ff',5,16], silver:['#353c4b',4,14], lower:['#ffc986',5,14],  smokepill:['#1d295c',5,32], silk:['#343547',4,14],
     codewiki:['#ffffff',15,28], dictation:['#be78ff',1.7,16],
     capsule:['#665e59',1.8,40], tesla:['#251736',.6,12], swarm:['#1e142e',1.6,12], fireworks:['#150e21',1.3,12],
@@ -62,14 +64,24 @@ ${rules.trim()}
     }[id];
     if (originalLicense) css = '/* '+"MIT License\n\nOWNER\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.".replace('OWNER',originalLicense)+' */\n'+css;
     const interactive = metalButtons.kinds.includes(id);
-    const surface = interactive ? metalButtons.surface(id) : id==='capsule' ? '<i class="mf-dots" aria-hidden="true"></i>' : id==='codewiki' || id==='dictation' ? '<i class="lumen-surface" aria-hidden="true"></i>' : '';
+    const study=edgeStudies.ids.includes(id);
+    const surface = study ? edgeStudies.surface(id) : interactive ? metalButtons.surface(id) : id==='capsule' ? '<i class="mf-dots" aria-hidden="true"></i>' : id==='codewiki' || id==='dictation' ? '<i class="lumen-surface" aria-hidden="true"></i>' : '';
     const html = `<button type="button" class="${cls}">${surface}\n  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[icon]}</svg>\n  <span class="lumen-label">${label}</span>\n</button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
       controls.push({key,title,min,max,initial,unit});
       css += '\n' + rule.replaceAll('@', '.'+cls).replaceAll('VALUE', 'var(--lumen-'+key+', '+initial+unit+')');
     }
-    if(id==='capsule'){
+    if(study){
+      control('direction',edgeStudies.ring(id)?'反光角度':'光源方向',0,360,0,'deg','');
+      if(edgeStudies.ring(id)){
+        control('rim','反光环宽度',.5,4,id==='prismhome'?2.5:1.5,'px','@ .ls-face {inset:VALUE}');
+      }else{
+        const depth=id==='risingmotes'?64:id==='shieldbloom'?43:40;
+        control('depth',id==='risingmotes'?'粒子上升高度':'光区高度',18,78,depth,'%','@ .ls-axis {height:VALUE}');
+        if(id==='risingmotes')control('count','粒子数量',6,44,28,'','');
+      }
+    } else if(id==='capsule'){
       controls.push({key:'mode',title:'点阵动作',min:0,max:2,initial:0,unit:'',options:['思考 · Thinking','聆听 · Listening','监测 · Monitoring']});
       control('lamp','点阵亮度',35,100,100,'%','@ .mf-dots {opacity:VALUE}');
     } else if(interactive){
@@ -104,6 +116,14 @@ ${rules.trim()}
 .$::before {content:"";position:absolute;z-index:-1;inset:-4px;border:3px solid transparent;border-radius:inherit;background:linear-gradient(#100e15,#100e15) padding-box,var(--arc) border-box;filter:blur(4px);opacity:.67}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','Think with AI','spark','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
+  const studies = [
+    ['prismhome','Prism Home','内部氛围光','Home','spark','#79ddff','https://x.com/tojawuzik/status/2030958608112902316','Home 图标上方的白金折射缓缓展开，又退回细小的彩色亮斑。'],
+    ['liquidsend','Liquid Send','内部氛围光','Send','ray','#ecebf7','https://x.com/BrettFromDJ/status/2002114751078543846','黑色发送键右端的金属圆钮上，两段宽银光与细小的色散亮点交替游走。'],
+    ['grainshift','Grainient Shift','内部氛围光','Explore','orbit','#2365ff','https://x.com/basit_designs/status/2099771881159098710','取自卡片轮播的四种光场。金绿、玫红、钴蓝和紫色依次沿同一侧交接，光区高度可调。'],
+    ['shieldbloom','Shield Bloom','内部氛围光','Secure Shield','gem','#6841ff','https://x.com/alex_barashkov/status/1720489133401895106','紫罗兰柔光托住粉白亮核，沿边缘从左向右往返。复刻 Pixel Point 卡片底部的发光层。'],
+    ['risingmotes','Rising Motes','Sparkle','Imagine','spark','#8fe3f4','https://bewelge.github.io/CSS-Button-Particles/','细小光点从底边错峰升起，在到达文字前逐渐消散。可转动发射方向，调整数量与飞行高度。']
+  ];
+  for(const [id,...recipe] of studies)add(id,...recipe,edgeStudies.css(id));
   add('horizonlight','Inner Horizon','内部氛围光','Generate','spark','#7ad9fb',magic+'rainbow-button.tsx','两束色光沿内壁流动。转动光源方向即可在下沿、侧面和上沿之间切换。',`
 @property --$-drift {syntax:"<number>";inherits:false;initial-value:0}
 .$ {overflow:hidden;background:#101016;border-color:#36343f;box-shadow:inset 0 1px #ffffff10}
