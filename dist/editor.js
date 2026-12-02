@@ -14,83 +14,110 @@ let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
 const requested = new URLSearchParams(location.search).get('preset') || saved.selected;
 const legacyTop = requested === 'zenith';
+const sharedDefaults={label:'Generate',base:'#101116',radius:14,size:15};
+const shared={...sharedDefaults};
+const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+// Old drafts stored a different template face on each preset. Recover only intentional edits.
+const oldFaces={
+ spectral:['Think with AI',13],horizonlight:['Generate',16],zenith:['Compose',14],silver:['Continue',14],
+ lower:['Illuminate',14],smokepill:['Searching…',32],prism:['Prism Orbit',28],codewiki:['Search repos',28],
+ dictation:['Transcribing',16],comet:['Comet',13],prismhome:['Home',30],liquidsend:['Send',30],
+ grainshift:['Explore',15],shieldbloom:['Secure Shield',15],risingmotes:['Imagine',15],silk:['Refine',14],
+ capsule:['Thinking',40],swarm:['Press anywhere',12],tesla:['Press anywhere',12],fireworks:['Press anywhere',12]
+};
+const last=saved.selected, previous=saved.shared||saved.drafts?.[last];
+if(previous){
+ const legacy=oldFaces[last]||[];
+ const defaultWord=last==='capsule'?['Thinking','Listening','Monitoring'][previous.mode||0]:legacy[0];
+ if(typeof previous.label==='string' && (saved.shared||previous.label!==defaultWord))shared.label=previous.label.slice(0,60);
+ if(Number.isFinite(previous.radius)&&(saved.shared||previous.radius!==legacy[1]))shared.radius=clamp(previous.radius,0,48);
+ if(Number.isFinite(previous.size))shared.size=clamp(previous.size,12,28);
+ if(/^#[0-9a-f]{6}$/i.test(previous.base))shared.base=previous.base;
+}
 const cache = Object.create(null);
 for (const effect of effects) {
- const draft = effect.id==='horizonlight' && legacyTop
-  ? {label:'Compose',primary:'#b1fff2',secondary:'#9a93ff',speed:5,radius:14,...saved.drafts?.zenith,direction:180}
-  : saved.drafts?.[effect.id];
+ const draft=effect.id==='horizonlight' && legacyTop ? {...saved.drafts?.zenith,direction:180} : saved.drafts?.[effect.id];
  if (!draft || typeof draft !== 'object') continue;
- const value = defaults(effect);
- if (typeof draft.label === 'string') value.label = draft.label.slice(0,60);
- for (const key of ['primary','secondary']) {
-  if (/^#[0-9a-f]{6}$/i.test(draft[key])) value[key] = draft[key];
- }
- for (const [key,,min,max] of fields) {
-  if (Number.isFinite(draft[key])) value[key] = Math.min(max, Math.max(min, draft[key]));
- }
- for(const {key,min,max} of effect.controls){
-  if(Number.isFinite(draft[key])) value[key]=Math.min(max,Math.max(min,draft[key]));
- }
- cache[effect.id] = value;
+ const value=defaults(effect);
+ for(const key of ['primary','secondary'])if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
+ for(const [key,,min,max] of fields)if(key in value && Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
+ for(const {key,min,max} of effect.controls)if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
+ cache[effect.id]=value;
 }
-function persist() {
- try { localStorage.setItem(storageKey, JSON.stringify({selected:current.id, drafts:cache})); } catch {}
+function persist(){
+ try{localStorage.setItem(storageKey,JSON.stringify({selected:current.id,shared,drafts:cache}))}catch{}
 }
+function owner(key){return Object.hasOwn(shared,key)?shared:settings}
 for(const cat of ['全部类型',...new Set(effects.map(e=>e.category))])$('#category').add(new Option(cat,cat));
 for(const [key,title,min,max,step,unit] of fields){
  const row=document.createElement('div');
  row.innerHTML='<div class="rangehead"><label for="'+key+'">'+title+'</label><output></output></div><input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">';
- $('#sliders').append(row);
- row.lastChild.oninput=()=>{settings[key]=+row.lastChild.value;row.querySelector('output').textContent=settings[key]+unit;update()};
+ $(key in shared?'#faceSliders':'#sliders').append(row);
+ row.lastChild.oninput=()=>{owner(key)[key]=+row.lastChild.value;row.querySelector('output').textContent=owner(key)[key]+unit;update()};
 }
-function defaults(e){return {...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),label:e.label,primary:e.primary,secondary:e.secondary,speed:e.speed,radius:e.radius,glow:0,size:15}}
-function makeButton(){
- const t=document.createElement('template');t.innerHTML=current.html;const b=t.content.firstElementChild;
- b.querySelector('.lumen-label').textContent=settings.label;b.style.setProperty('--lumen-primary',settings.primary);b.style.setProperty('--lumen-secondary',settings.secondary);b.style.setProperty('--lumen-speed',settings.speed+'s');b.style.setProperty('--lumen-radius',settings.radius+'px');b.style.fontSize=settings.size+'px';
- for(const {key,unit} of current.controls)b.style.setProperty('--lumen-'+key,settings[key]+unit);
- if(current.id==='capsule') b.dataset.mode=settings.mode;
- return b;
+function defaults(e){
+ return {...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
 }
-function markup(){const w=document.createElement('span');w.style.display='inline-grid';if(settings.glow)w.style.filter='drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)';w.append(makeButton());return w}
-function code(){
- const binding=current.interactive?'\n<script>('+metalButtons.bind.toString()+')(document.currentScript.previousElementSibling.querySelector("button"),'+JSON.stringify(current.id)+');</script>':'';
- return markup().outerHTML+binding+'\n\n<style>\n'+current.css+'\n</style>'}
+function applyFace(button){
+ button.querySelector('.lumen-label').textContent=shared.label;
+ button.style.setProperty('--lumen-radius',shared.radius+'px');
+ button.style.setProperty('--lumen-base',shared.base);
+ button.style.fontSize=shared.size+'px';
+}
+function paint(button,e,values){
+ applyFace(button);
+ button.style.setProperty('--lumen-primary',values.primary);
+ button.style.setProperty('--lumen-secondary',values.secondary);
+ button.style.setProperty('--lumen-speed',values.speed+'s');
+ for(const {key,unit} of e.controls)button.style.setProperty('--lumen-'+key,values[key]+unit);
+}
+function markup(){
+ const template=document.createElement('template');template.innerHTML=current.html;
+ const button=template.content.firstElementChild;paint(button,current,settings);
+ const wrap=document.createElement('span');wrap.style.display='inline-grid';
+ if(settings.glow)wrap.style.filter='drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)';
+ wrap.append(button);return wrap;
+}
+function code(){return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'}
 function update(){
  persist();
- const sample=$('#sample'),old=sample.querySelector('button'),wrap=markup();
- if(old&&old.className===wrap.firstChild.className){old.style.cssText=wrap.firstChild.style.cssText;if(current.id==='capsule')old.dataset.mode=settings.mode;old.querySelector('.lumen-label').textContent=settings.label;sample.firstChild.style.cssText=wrap.style.cssText}else {sample.replaceChildren(wrap);if(current.interactive)metalButtons.bind(wrap.firstChild,current.id)}
- $('.frame').style.setProperty('--light',settings.primary);
- for(const k of ['primary','secondary'])$('#'+k).nextElementSibling.textContent=settings[k].toUpperCase();
+ const sample=$('#sample'),old=sample.querySelector('button');
+ if(!old)sample.replaceChildren(markup());
+ else{
+  if(!old.classList.contains('lumen-'+current.id)){
+   const next=markup().firstElementChild;
+   old.className=next.className;
+   old.removeAttribute('style');
+   old.querySelector('.lumen-light').replaceWith(next.querySelector('.lumen-light'));
+  }
+  paint(old,current,settings);
+  old.parentElement.style.filter=settings.glow?'drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)':'';
+ }
+ for(const tile of document.querySelectorAll('.tile')){
+  const face=tile.querySelector('.thumb div').firstElementChild;
+  if(tile.dataset.id===current.id)paint(face,current,settings);else applyFace(face);
+ }
+ for(const key of ['primary','secondary','base'])$('#'+key).nextElementSibling.textContent=owner(key)[key].toUpperCase();
 }
 function specialControls(){
  document.querySelectorAll('.special-field').forEach(el=>el.remove());
- for(const {key,title,min,max,unit,options} of current.controls){
+ for(const {key,title,min,max,unit} of current.controls){
   const row=document.createElement('div');row.className='special-field';
-  if(options){
-   const label=document.createElement('label'), select=document.createElement('select');
-   label.textContent=title;select.id='fx-'+key;label.htmlFor=select.id;
-   options.forEach((text,value)=>select.add(new Option(text,value)));select.value=settings[key];
-   select.onchange=()=>{const previous=settings[key];settings[key]=Number(select.value);
-    if(current.id==='capsule'&&key==='mode'){
-     const words=['Thinking','Listening','Monitoring'];if(settings.label===words[previous])$('#label').value=settings.label=words[settings[key]];
-    }
-    update()};
-   row.append(label,select);$('#sliders').append(row);continue;
-  }
   row.innerHTML='<div class="rangehead"><label></label><output></output></div><input type="range">';
   const slider=row.lastChild, label=row.querySelector('label'), output=row.querySelector('output');
   slider.id='fx-'+key;label.htmlFor=slider.id;label.textContent=title;
   Object.assign(slider,{min,max,step:Number.isInteger(min)?1:.5,value:settings[key]});output.textContent=settings[key]+unit;
-  slider.oninput=()=>{settings[key]=Number(slider.value);output.textContent=settings[key]+unit;update()};
+  slider.oninput=()=>{settings[key]=Number(slider.value);output.textContent=owner(key)[key]+unit;update()};
   $('#sliders').append(row);
  }
 }
-function controls(){specialControls();for(const k of ['label','primary','secondary'])$('#'+k).value=settings[k];for(const [k,,,,,unit] of fields){$('#'+k).value=settings[k];$('#'+k).previousElementSibling.querySelector('output').textContent=settings[k]+unit}update()}
-function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;$('.topline > span:last-child').textContent=e.interactive?'HTML + CSS + JS':'HTML + CSS';$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls()}
-function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');if(e.interactive)thumb.firstElementChild.setAttribute('data-lit','');thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
+function controls(){specialControls();for(const k of ['label','primary','secondary','base'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
+function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls()}
+function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');paint(thumb.firstElementChild,e,cache[e.id]||defaults(e));thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
 $('#category').onchange=tiles;
-for(const k of ['label','primary','secondary'])$('#'+k).oninput=e=>{settings[k]=e.target.value;update()};
+for(const k of ['label','primary','secondary','base'])$('#'+k).oninput=e=>{owner(k)[k]=e.target.value;update()};
 $('#reset').onclick=()=>{settings=cache[current.id]=defaults(current);controls()};
+$('#resetFace').onclick=()=>{Object.assign(shared,sharedDefaults);controls()};
 function magnify(n){zoom=Math.max(50,Math.min(200,zoom+n));$('#scale').textContent=zoom+'%';$('#sample').style.setProperty('--zoom',zoom/100)}
 $('#minus').onclick=()=>magnify(-25);$('#plus').onclick=()=>magnify(25);
 $('#pause').onclick=()=>{paused=!paused;$('#sample').classList.toggle('paused',paused);$('#pause').textContent=paused?'播放':'暂停'};

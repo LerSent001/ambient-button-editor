@@ -44,20 +44,16 @@ try {
  await evaluate(`document.body.append(document.querySelector('#sample'));document.querySelector('#sample').style.cssText='position:fixed;inset:0 auto auto 0;width:300px;height:140px;display:grid;place-items:center;transform:none;max-width:none;background:#121218;z-index:9999';true`);
  const ids=await evaluate("Array.from(document.querySelectorAll('.tile'),t=>t.dataset.id)");
  let count=0;
- const angled=['prismhome','liquidsend','grainshift','shieldbloom','risingmotes'];
- const cases=ids.flatMap(id=>angled.includes(id)
-  ? [0,45,90,180,270].map(angle=>({id,mode:0,angle}))
-  : (id==='capsule'?[0,1,2]:[0]).map(mode=>({id,mode,angle:null})));
- for(const {id,mode,angle} of cases){
+ const angled=['prismhome','liquidsend','horizonlight','grainshift','shieldbloom','risingmotes'];
+ const cases=ids.flatMap(id=>(angled.includes(id)?[0,45,90,180,270]:[null]).map(angle=>({id,angle})));
+ for(const {id,angle} of cases){
   await evaluate(`(async()=>{
    document.querySelector('[data-id="${id}"]').click();
-   document.querySelector('#reset').click();
+   document.querySelector('#reset').click();document.querySelector('#resetFace').click();
    if(${angle!==null}){
     const direction=document.querySelector('#fx-direction');
     direction.value=${angle};direction.dispatchEvent(new Event('input'));
    }else for(const el of document.querySelectorAll('.special-field input')){el.value=String((+el.min + +el.max)*.5);el.dispatchEvent(new Event('input'))}
-   const modes=document.querySelector('#fx-mode');
-   if(modes){modes.selectedIndex=${mode};modes.dispatchEvent(new Event('change'))}
    await copy();
    const snippet=await navigator.clipboard.readText();
    const frame=document.createElement('iframe');frame.id='independent';
@@ -66,12 +62,11 @@ try {
    frame.srcdoc='<!doctype html><style>html,body{margin:0;width:100%;height:100%}body{display:grid;place-items:center;background:#121218}button{font:32px Georgia;padding:25px;text-transform:uppercase;border:6px solid red}button svg{width:34px;height:34px}</style>'+snippet;
    document.body.append(frame);await ready;
    for(const b of [document.querySelector('#sample button'),frame.contentDocument.querySelector('button')]){
-    if(b.querySelector('.mf-field'))b.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));
     const animations=b.getAnimations({subtree:true});for(const a of animations)a.pause();await Promise.all(animations.map(a=>a.ready))
    }
    return true;
   })()`);
-  for(const time of (id==='fireworks'?[120,340,650]:[350,1750,3150])){
+  for(const time of [350,1750,3150]){
    await evaluate(`for(const b of [document.querySelector('#sample button'),document.querySelector('#independent').contentDocument.querySelector('button')])for(const a of b.getAnimations({subtree:true}))a.currentTime=${time};true`);
    const pixels=[];
    for(const visible of [false,true]){

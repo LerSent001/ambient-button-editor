@@ -49,10 +49,9 @@ async function checkEffects() {
   for(const a of animations){a.pause();a.currentTime=time}
   const layers=[[button,null],[button,'::before'],[button,'::after'],[button.querySelector('span'),null]];
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
-  for(const node of button.querySelectorAll('.mf-art,.mf-fly:first-child,.mf-strike,.mf-core,.mf-spark:nth-child(3),.mf-rocket'))layers.push([node,null]);
-  for(const node of button.querySelectorAll('.ls-medal,.ls-optics,.ls-slice,.ls-face,.ls-axis,.ls-film,.ls-bloom,.ls-mote'))layers.push([node,null]);
-  const medal=button.querySelector('.ls-medal');if(medal)layers.push([medal,'::after']);
-  const dots=button.querySelector('.mf-dots');if(dots)layers.push([dots,null],[dots,'::before']);
+  const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
+  const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
+  for(const node of button.querySelectorAll('.ls-optics,.ls-slice,.ls-axis,.ls-fluid,.ls-mote'))layers.push([node,null]);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
    return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
@@ -86,7 +85,6 @@ async function checkEffects() {
   assert(copy.textContent===live.textContent,name+' label');
   assert(getComputedStyle(copy).borderRadius==='18px' && getComputedStyle(copy).fontSize==='19px',name+' dimensions');
   assert(getComputedStyle(copy.parentElement).filter===getComputedStyle(live.parentElement).filter,name+' outer glow');
-  if(live.querySelector('.mf-field'))for(const b of [live,copy])b.dispatchEvent(new KeyboardEvent('keydown',{key:' '}));
   const samples=new Set();
   for(const time of [0,550,1100,1440,1700]){
    const a=snapshots(live,time), b=snapshots(copy,time);
@@ -105,16 +103,6 @@ async function checkEffects() {
    assert(snapshots(live,700)!==snapshots(copy,700),name+' inactive '+slider.id);
    input(slider.id,slider.max);
   }
-  if(name==='capsule'){
-   const mode=document.querySelector('#fx-mode');mode.value='2';mode.dispatchEvent(new Event('change'));
-   assert(live.dataset.mode==='2' && !live.isEqualNode(copy),'capsule state selection');
-   assert(code().includes('data-mode="2"'),'capsule state export');
-  }
-  if(live.querySelector('.mf-field')){
-   for(const b of [live,copy])b.dispatchEvent(new KeyboardEvent('keyup',{key:' '}));
-   if(name!=='fireworks')assert(!live.hasAttribute('data-lit')&&!copy.hasAttribute('data-lit'),name+' release');
-   if(name==='tesla')assert(copy.querySelector('.mf-remnant'),'missing discharge trace');
-  }
   frame.remove();names.push(name);
  }
  return names;
@@ -127,8 +115,8 @@ try {
  assert(unique,'merged direction and smoke entries');
  await visit('./?preset=zenith','.tile');
  assert.equal(await evaluate("document.querySelector('#fx-direction')?.value"),'180');
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,19);
- console.log('19 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,14);
+ console.log('14 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -137,7 +125,8 @@ try {
  assert.equal(mobile.width,390);assert(mobile.top>=-1 && mobile.slider>=mobile.bottom && mobile.slider<844,JSON.stringify(mobile));
  const behavior=await evaluate(`(()=>{
   document.querySelector('#reset').click();
-  const reset=document.querySelector('#label').value==='Comet';
+  const reset=document.querySelector('#label').value==='试用 <&> comet';
+  document.querySelector('#resetFace').click();
   document.querySelector('#pause').click();
   const paused=document.querySelector('#sample button').getAnimations({subtree:true}).every(a=>a.playState==='paused');
   document.querySelector('#dots').click();
@@ -146,18 +135,21 @@ try {
  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  assert.equal(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).length"),0);
  await command('Emulation.setEmulatedMedia',{features:[]});
- await command('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
- for(const id of ['swarm','tesla','fireworks']){
-  const rect=await evaluate(`document.querySelector('[data-id="${id}"]').click();document.querySelector('#reset').click();window.scrollTo(0,0);document.querySelector('#sample button').getBoundingClientRect().toJSON()`);
-  const point={x:rect.left+rect.width*.38,y:rect.top+rect.height*.5};
-  await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-  assert(await evaluate("document.querySelector('#sample button').hasAttribute('data-lit')"),id+' touch start');
-  await command('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...point,x:rect.left+rect.width*.65}]});
-  if(id!=='fireworks')assert(await evaluate("parseFloat(document.querySelector('#sample .mf-field').style.getPropertyValue('--press-x'))>60"),id+' drag');
-  await command('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  if(id!=='fireworks')assert(await evaluate("!document.querySelector('#sample button').hasAttribute('data-lit')"),id+' touch release');
- }
- console.log('Draft recovery, mobile controls and touch interactions passed.');
+ await visit('./?preset=tesla','.tile');
+ assert.equal(await evaluate("document.querySelector('.tile[aria-pressed=true]').dataset.id"),'spectral');
+ const sharedFace=await evaluate(`(()=>{
+  const input=(key,value)=>{const el=document.getElementById(key);el.value=value;el.dispatchEvent(new Event('input'))};
+  input('label','同一枚按钮');input('radius','19');input('size','18');input('base','#272334');
+  const original=document.querySelector('#sample button');
+  return Array.from(document.querySelectorAll('.tile'),tile=>{
+   tile.click();const b=document.querySelector('#sample button');const st=getComputedStyle(b);
+   if(b!==original)throw Error('Replaced the shared button');
+   return [b.textContent,st.backgroundColor,st.borderRadius,st.fontSize,b.offsetWidth,b.offsetHeight].join('|');
+  });
+ })()`);
+ assert.equal(new Set(sharedFace).size,1);assert.equal(sharedFace[0],'同一枚按钮|rgb(39, 35, 52)|19px|18px|164|48');
+ await visit('./?preset=shieldbloom','.tile');assert.equal(await evaluate("document.querySelector('#label').value"),'同一枚按钮');
+ console.log('Shared face, deleted links, draft recovery and mobile controls passed.');
 } finally {
  socket.close();await fetch(debuggerUrl+'/json/close/'+target.id);
 }
