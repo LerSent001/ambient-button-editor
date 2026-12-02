@@ -51,7 +51,7 @@ async function checkEffects() {
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
-  for(const node of button.querySelectorAll('.ls-optics,.ls-metal,.ls-flare,.ls-reflector,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.ls-optics,.ls-rotor,.ls-ink,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote'))layers.push([node,null]);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
    return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
@@ -118,26 +118,21 @@ try {
  }
  const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,12);
  for(const id of ['prismhome','liquidsend']){
-  const trace=await evaluate(`(()=>{
+  const angles=await evaluate(`(()=>{
    document.querySelector('[data-id="${id}"]').click();document.querySelector('#reset').click();
-   const button=document.querySelector('#sample button');
-   const layers=[...button.querySelectorAll('.ls-metal,.ls-flare')];
-   return layers.map(layer=>{
-    const animation=layer.getAnimations()[0];animation.pause();
-    const duration=animation.effect.getTiming().duration;
-    return Array.from({length:121},(_,i)=>{
-     animation.currentTime=duration*i/120;
-     const m=new DOMMatrixReadOnly(getComputedStyle(layer).transform);
-     return Math.atan2(m.b,m.a)*180/Math.PI;
-    });
-   })
+   const layer=document.querySelector('#sample .ls-rotor');
+   const animation=layer.getAnimations()[0];animation.pause();
+   const duration=animation.effect.getTiming().duration;
+   return Array.from({length:121},(_,i)=>{
+    animation.currentTime=duration*i/120;
+    const m=new DOMMatrixReadOnly(getComputedStyle(layer).transform);
+    return Math.atan2(m.b,m.a)*180/Math.PI;
+   });
   })()`);
-  assert.equal(trace.length,2);
-  for(const angles of trace){
-   assert(Math.max(...angles)-Math.min(...angles)>25,id+' reflection motion');
-   assert(Math.abs(angles[0]-angles.at(-1))<.01,id+' loop seam');
-   assert(angles.slice(1).every((v,i)=>Math.abs(v-angles[i])<3.5),id+' jumped between phases');
-  }
+  // Unwrap atan2 at ±180° and check each signed step, including the seam.
+  const steps=angles.slice(1).map((angle,i)=>(angle-angles[i]+540)%360-180);
+  assert(steps.every(delta=>Math.abs(delta-3)<.02),id+' reversed or uneven rotation');
+  assert(Math.abs(steps.reduce((a,b)=>a+b,0)-360)<.02,id+' incomplete turn');
  }
  console.log('12 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');

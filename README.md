@@ -30,13 +30,13 @@ Smoke Pill 根据 MetalForge 公开预览独立重建；烟丝遮罩由 scripts/
 
 | 预设 | 动作和可调参数 | 参考 |
 | --- | --- | --- |
-| Prismatic Refraction | 按钮轮廓上的色散高光在约 5 秒内展开、回落。可调反光角度和环宽。 | [tojawuzik 原帖](https://x.com/tojawuzik/status/2030958608112902316) |
+| Prismatic Refraction | 原色棱镜反光沿按钮轮廓顺时针流动，默认约 5 秒一圈。可调反光角度和环宽。 | [tojawuzik 原帖](https://x.com/tojawuzik/status/2030958608112902316) |
 | Liquid Metal | 按钮轮廓上的银色反射、暗带和细小色散沿环变化，周期约 3.34 秒。可调反光角度和环宽。 | [Brett 原帖](https://x.com/BrettFromDJ/status/2002114751078543846) |
 | Shield Bloom | 将 Secure Shield 卡片底边的粉紫反光转化为随流场扩散的柔光。可调角度和光区高度。 | [Alex 原帖](https://x.com/alex_barashkov/status/1720489133401895106) |
 | Rising Motes | 依据按钮粒子发射器的做法编排独立光点，支持方向、6–44 个粒子与上升高度。 | [CSS Button Particles](https://bewelge.github.io/CSS-Button-Particles/) |
 | Kraken Scatter | 两次粒群加速之间有一段安静期。可调方向、光区高度、散射光与前景散景亮度。 | [Alyx 原帖与制作拆解](https://x.com/alyx_so/status/2127832748203126931) |
 
-Prismatic Refraction 用两层连续运动的锥形渐变，让白金高光缓缓展开再回落。Liquid Metal 的宽银带与窄反射沿同一个归一化平面错峰滑动。平面随按钮长宽比缩放，轮廓遮罩随圆角变化。两款均使用 CSS 变换，环宽、方向与周期随导出代码一起保存。
+两款光边从原版起始画面的 72 个 RGB 色标出发。棱镜的增亮与银面的转暗也取自各自原片的色标，明暗变化固定在移动的光带上。光带从设定角度出发，沿按钮顺时针连续转动，每个动画周期走完一圈。颜色、环宽、起始角度和周期随导出代码保存。
 
 Shield Bloom 用三个尺度的紫光、粉光与近白亮核叠出一片局部光场，由连续相位控制亮核的位置、扩散范围及拖尾。Prismatic Footlight 的投光覆盖整条下沿，底部光晕和亮边共享同一组颜色及动画周期。
 

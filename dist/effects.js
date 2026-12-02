@@ -91,8 +91,8 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
   add('spectral','Spectral Edge','描边光边','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
   const studies = [
     ['krakenscatter','Kraken Scatter','Sparkle','#bea8ff','https://x.com/alyx_so/status/2127832748203126931','蓝紫雾光中，远处细亮的粒群随速度变化聚散，近处失焦的气泡在前景掠过。'],
-    ['prismhome','Prismatic Refraction','描边光边','#79ddff','https://x.com/tojawuzik/status/2030958608112902316','按钮边缘的白金折射缓缓展开，又退回细小的彩色亮斑。'],
-    ['liquidsend','Liquid Metal','描边光边','#ecebf7','https://x.com/BrettFromDJ/status/2002114751078543846','银色反射与细小的色散沿按钮外缘交替游走。'],
+    ['prismhome','Prismatic Refraction','描边光边','#79ddff','https://x.com/tojawuzik/status/2030958608112902316','白金亮斑带着青、黄和暖红色散，沿圆角边缘顺时针流动。'],
+    ['liquidsend','Liquid Metal','描边光边','#ecebf7','https://x.com/BrettFromDJ/status/2002114751078543846','银白反射、暗带与细小的色散沿按钮外缘顺时针流动。'],
     ['shieldbloom','Shield Bloom','内部氛围光','#6841ff','https://x.com/alex_barashkov/status/1720489133401895106','紫罗兰柔光托住粉白亮核，沿边缘扩散、汇聚。复刻 Pixel Point 卡片底部的发光层。'],
     ['risingmotes','Rising Motes','Sparkle','#8fe3f4','https://bewelge.github.io/CSS-Button-Particles/','细小光点从底边错峰升起，在到达文字前逐渐消散。可转动发射方向，调整数量与飞行高度。']
   ];
