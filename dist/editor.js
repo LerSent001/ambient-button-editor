@@ -13,7 +13,6 @@ const storageKey = 'lumen.button-drafts.v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
 const requested = new URLSearchParams(location.search).get('preset') || saved.selected;
-const legacyTop = requested === 'zenith';
 const sharedDefaults={label:'Generate',base:'#101116',radius:14,size:15};
 const shared={...sharedDefaults};
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
@@ -36,7 +35,7 @@ if(previous){
 }
 const cache = Object.create(null);
 for (const effect of effects) {
- const draft=effect.id==='horizonlight' && legacyTop ? {...saved.drafts?.zenith,direction:180} : saved.drafts?.[effect.id];
+ const draft=saved.drafts?.[effect.id];
  if (!draft || typeof draft !== 'object') continue;
  const value=defaults(effect);
  for(const key of ['primary','secondary'])if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
@@ -126,4 +125,4 @@ function showCode(){$('textarea').value=code();if(!$('dialog').open)$('dialog').
 function message(s){$('.toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('.toast').textContent='',2000)}
 async function copy(){try{await navigator.clipboard.writeText(code());message('已复制当前按钮的成品代码');if($('dialog').open)$('dialog').close()}catch{showCode();$('textarea').select()}}
 $('#view').onclick=showCode;$('.close').onclick=()=>$('dialog').close();$('#copy').onclick=copy;$('#dialogCopy').onclick=copy;
-current=effects.find(e=>e.id===(legacyTop?'horizonlight':requested));tiles();
+current=effects.find(e=>e.id===requested);tiles();

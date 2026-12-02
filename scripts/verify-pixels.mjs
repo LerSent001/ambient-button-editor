@@ -44,7 +44,7 @@ try {
  await evaluate(`document.body.append(document.querySelector('#sample'));document.querySelector('#sample').style.cssText='position:fixed;inset:0 auto auto 0;width:300px;height:140px;display:grid;place-items:center;transform:none;max-width:none;background:#121218;z-index:9999';true`);
  const ids=await evaluate("Array.from(document.querySelectorAll('.tile'),t=>t.dataset.id)");
  let count=0;
- const angled=['prismhome','liquidsend','horizonlight','grainshift','shieldbloom','risingmotes'];
+ const angled=['krakenscatter','prismhome','liquidsend','shieldbloom','risingmotes'];
  const cases=ids.flatMap(id=>(angled.includes(id)?[0,45,90,180,270]:[null]).map(angle=>({id,angle})));
  for(const {id,angle} of cases){
   await evaluate(`(async()=>{

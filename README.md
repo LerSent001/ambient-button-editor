@@ -16,13 +16,13 @@
 
 在独立 Chrome 测试配置中启用远程调试，启动本地站后执行 `CHROME_DEBUG_URL=http://127.0.0.1:9376 node scripts/verify.mjs http://127.0.0.1:8000/`（Node 22 或以上）。该测试在目标站点的测试配置中写入草稿并使用剪贴板，请使用临时浏览器配置。
 
-测试逐一调整 14 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
+测试逐一调整 12 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
 
-专属参数按预设显示。内光可调扩散高度，流光边可调宽度，下沿投光可调光带宽度。参数同时作用于预览、独立导出与本地草稿。
+专属参数按预设显示。内光可调扩散高度，流光边可调宽度，下沿投光可调扩散半径。参数同时作用于预览、独立导出与本地草稿。
 
 使用同一 Chrome 调试地址运行 `node scripts/verify-pixels.mjs <站点地址>`，逐款比较三个动画时刻下的编辑器按钮截图，以及从剪贴板粘贴到独立网页后的截图。测试统一取景倍率与底色，并在宿主页添加通用按钮及图标样式。每张 300 × 140 图容许单色通道最大 4/255、整张图所有通道差值合计最多 400。
 
-Inner Horizon 的方向在 0–360° 间连续可调，原 Polar Aperture 链接打开同一预设的上沿状态。Smoke Pill 根据 MetalForge 公开预览独立重建；烟丝遮罩由 scripts/render-smoke.py 使用 NumPy 与 Pillow 离线生成，复制代码时内嵌，运行时无需外部依赖。
+Smoke Pill 根据 MetalForge 公开预览独立重建；烟丝遮罩由 scripts/render-smoke.py 使用 NumPy 与 Pillow 离线生成，复制代码时内嵌，运行时无需外部依赖。
 
 ## 原帖光效与定向粒子
 
@@ -32,10 +32,12 @@ Inner Horizon 的方向在 0–360° 间连续可调，原 Polar Aperture 链接
 | --- | --- | --- |
 | Prismatic Refraction | 按钮轮廓上的色散高光在约 5 秒内展开、回落。可调反光角度和环宽。 | [tojawuzik 原帖](https://x.com/tojawuzik/status/2030958608112902316) |
 | Liquid Metal | 按钮轮廓上的银色反射、暗带和细小色散沿环变化，周期约 3.34 秒。可调反光角度和环宽。 | [Brett 原帖](https://x.com/BrettFromDJ/status/2002114751078543846) |
-| Grainient Shift | 将轮播里的金绿、玫红、蓝和紫四组卡片光场转化为沿同一侧扩散的光雾，约 7.25 秒换完一轮。可调角度和光区高度。 | [Basit 原帖](https://x.com/basit_designs/status/2099771881159098710) |
 | Shield Bloom | 将 Secure Shield 卡片底边的粉紫反光转化为随流场扩散的柔光。可调角度和光区高度。 | [Alex 原帖](https://x.com/alex_barashkov/status/1720489133401895106) |
 | Rising Motes | 依据按钮粒子发射器的做法编排独立光点，支持方向、6–44 个粒子与上升高度。 | [CSS Button Particles](https://bewelge.github.io/CSS-Button-Particles/) |
+| Kraken Scatter | 两次粒群加速之间有一段安静期。可调方向、光区高度、散射光与前景散景亮度。 | [Alyx 原帖与制作拆解](https://x.com/alyx_so/status/2127832748203126931) |
 
-两款轮廓反光在 dist/rim-profiles.js 中保存视频样本的角向色标，运行时由 CSS 锥形渐变和相邻相位叠化重建。复制结果包含完整色标和关键帧。使用 OpenCV、NumPy 和 Pillow 可从参考视频重新采样，命令为 `python3 scripts/sample-rim-profiles.py home.mp4 send.mp4`。
+Prismatic Refraction 用两层连续运动的锥形渐变，让白金高光缓缓展开再回落。Liquid Metal 的宽银带与窄反射沿同一个归一化平面错峰滑动。平面随按钮长宽比缩放，轮廓遮罩随圆角变化。两款均使用 CSS 变换，环宽、方向与周期随导出代码一起保存。
 
-Grainient Shift、Shield Bloom 和 Inner Horizon 的两层染色光雾由 scripts/render-fluid.py 离线生成。用周期速度场平流和扩散染料，预览与导出用 CSS 播放内嵌遮罩，可改变颜色、方向、深度与速度。实现参考 [GPU Gems 第 38 章](https://developer.nvidia.com/gpugems/gpugems/part-vi-beyond-triangles/chapter-38-fast-fluid-dynamics-simulation-gpu)。
+Shield Bloom 用三个尺度的紫光、粉光与近白亮核叠出一片局部光场，由连续相位控制亮核的位置、扩散范围及拖尾。Prismatic Footlight 的投光覆盖整条下沿，底部光晕和亮边共享同一组颜色及动画周期。
+
+Kraken 原片的拆解说明作者在 EEVEE 中编排关键帧和速度变化，再以 Cycles 渲染体积散射和随速度变化的气泡。按钮将这种远近关系转译为 HTML + CSS。每个气泡只保存初始坐标、相位、轨道半径等参数。浏览器按当前时间计算其位移、大小与亮度，前景散景和背景散射光分层绘制。导出的按钮离线即可运行。

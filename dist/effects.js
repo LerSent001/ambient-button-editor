@@ -2,10 +2,10 @@
 const effects = (() => {
   // Palette anchors are actual painted stops, shadows or surfaces in each recipe.
   const presets = {
-    prismhome:['#ffcc80',4.98], liquidsend:['#353538',3.34], grainshift:['#8bfffc',7.25],
+    krakenscatter:['#7458d8',10], prismhome:['#ffcc80',4.98], liquidsend:['#353538',3.34],
     shieldbloom:['#f389ff',3], risingmotes:['#e5d4ff',3.6],
-    spectral:['#ffab62',5], horizonlight:['#9780ff',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
-    codewiki:['#ffffff',15], dictation:['#be78ff',1.7],
+    spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
+    dictation:['#be78ff',1.7],
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
   const list = [];
@@ -44,12 +44,11 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
 }`.trim().replaceAll('$', cls);
     if (source.includes("github.com/magicuidesign/")) css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
     const originalLicense = {
-      codewiki: 'Copyright (c) 2025 Chen XI',
       dictation: 'Copyright (c) 2026 dsh-siri-voice contributors',
     }[id];
     if (originalLicense) css = '/* '+"MIT License\n\nOWNER\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.".replace('OWNER',originalLicense)+' */\n'+css;
     const study=edgeStudies.ids.includes(id);
-    const surface=study ? edgeStudies.surface(id) : id==='codewiki'||id==='dictation' ? '<i class="lumen-surface"></i>' : '';
+    const surface=study ? edgeStudies.surface(id) : id==='dictation' ? '<i class="lumen-surface"></i>' : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
@@ -61,20 +60,22 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
       if(edgeStudies.ring(id)){
         control('rim','反光环宽度',.5,4,id==='prismhome'?2.5:1.5,'px','@ .ls-optics {padding:VALUE}');
       }else{
-        const depth=id==='risingmotes'?64:id==='horizonlight'?48:65;
-        control('depth',id==='risingmotes'?'粒子上升高度':'光区高度',18,78,depth,'%','@ .ls-axis {height:VALUE}');
+        const depth=id==='krakenscatter'?84:id==='risingmotes'?64:65;
+        control('depth',id==='risingmotes'?'粒子上升高度':'光区高度',18,id==='krakenscatter'?100:78,depth,'%','@ .ls-axis {height:VALUE}');
+        if(id==='krakenscatter'){
+          control('haze','散射光强度',10,100,100,'%','@ .ls-kraken-volume {opacity:VALUE}');
+          control('bokeh','前景散景亮度',10,100,100,'%','@ .ls-bokeh {opacity:VALUE}');
+        }
         if(id==='risingmotes')control('count','粒子数量',6,44,28,'','');
       }
     } else if(id==='smokepill'){
       control('density','烟光浓度',20,100,100,'%','@::before {opacity:VALUE}');
-    } else if(id==='codewiki'){
-      control('tail','彗尾长度',20,70,43,'%','@::before,@::after {width:VALUE}');
     } else if(id==='dictation'){
       control('ring','光环宽度',0.5,4,1.5,'px','@ .lumen-surface {padding:VALUE}');
     } else if(category==='描边光边'){
       control('stroke','光边宽度',1,5,id==='prism'||id==='comet'?2:1,'px','@ {border-width:VALUE}');
     } else if(id==='lower'){
-      control('pool','光带宽度',20,100,60,'%','@::after {width:VALUE}');
+      control('spread','光晕扩散',2,12,5,'px','@::after {filter:blur(VALUE)}');
     } else {
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
@@ -89,10 +90,9 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
   const studies = [
+    ['krakenscatter','Kraken Scatter','Sparkle','#bea8ff','https://x.com/alyx_so/status/2127832748203126931','蓝紫雾光中，远处细亮的粒群随速度变化聚散，近处失焦的气泡在前景掠过。'],
     ['prismhome','Prismatic Refraction','描边光边','#79ddff','https://x.com/tojawuzik/status/2030958608112902316','按钮边缘的白金折射缓缓展开，又退回细小的彩色亮斑。'],
     ['liquidsend','Liquid Metal','描边光边','#ecebf7','https://x.com/BrettFromDJ/status/2002114751078543846','银色反射与细小的色散沿按钮外缘交替游走。'],
-    ['horizonlight','Inner Horizon','内部氛围光','#7ad9fb',magic+'rainbow-button.tsx','两团冷色薄光沿内壁舒展，边缘逐渐消散。'],
-    ['grainshift','Grainient Shift','内部氛围光','#2365ff','https://x.com/basit_designs/status/2099771881159098710','取自卡片轮播的四种光场。金绿、玫红、钴蓝和紫色在局部光雾里渐次交融，光区高度可调。'],
     ['shieldbloom','Shield Bloom','内部氛围光','#6841ff','https://x.com/alex_barashkov/status/1720489133401895106','紫罗兰柔光托住粉白亮核，沿边缘扩散、汇聚。复刻 Pixel Point 卡片底部的发光层。'],
     ['risingmotes','Rising Motes','Sparkle','#8fe3f4','https://bewelge.github.io/CSS-Button-Particles/','细小光点从底边错峰升起，在到达文字前逐渐消散。可转动发射方向，调整数量与飞行高度。']
   ];
@@ -107,21 +107,12 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
 @keyframes $-spin{to{--$-phase:426deg}}`);
   add('lower','Prismatic Footlight','混合光效','#85cfff',magic+'rainbow-button.tsx','复用三层背景与下沿投光，让移动色带只从底边透出。',`
 .$ {--strip:linear-gradient(90deg,var(--glow),#9385ff,#ffc986,#ffc1cb,var(--glow));border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,linear-gradient(#38383d 5%,#202126 55%,transparent) border-box,var(--strip) border-box;background-size:100% 100%,100% 100%,200% 100%;animation:$-flow var(--speed) linear infinite}
-.$::after{content:"";position:absolute;top:100%;left:20%;width:60%;height:4px;background:var(--strip);background-size:200% 100%;filter:blur(5px);animation:$-foot var(--speed) linear infinite}
+.$::after{content:"";position:absolute;top:calc(100% - 1.5px);left:calc(var(--lumen-radius) * .35);right:calc(var(--lumen-radius) * .35);height:3px;border-radius:50% / 35%;background:var(--strip);background-size:200% 100%;filter:blur(5px);animation:$-foot var(--speed) linear infinite}
 @keyframes $-flow{to{background-position:0 0,0 0,200% 0}}@keyframes $-foot{to{background-position:200% 0}}`);
   add('prism', 'Prism Orbit', '描边光边', '#ff93da', 'https://x.com/jh3yy/status/1767746216203333857', '多色光点沿封闭边缘旋转，中央保留暗色以衬托光边。', `
 @property --$-angle { syntax:"<angle>"; initial-value:0deg; inherits:false; }
 .$ { border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box, conic-gradient(from var(--$-angle),#7b7cff,#8af4ff,#e4ffac,#ffba76,var(--glow),#7b7cff) border-box; box-shadow:-4px 0 14px #7066ff4a,4px 0 14px #ff639a35; animation:$-orbit var(--speed) linear infinite; }
 @keyframes $-orbit { to { --$-angle:360deg; } }`);
-  add('codewiki','Code Wiki Trail','混合光效','#007af4',
-    'https://github.com/xc1427/glowing-border-effect-codewiki-google/blob/20a9e1b106797148c9098383937bf73ec171cfaa/glowing-border-effect.html',
-    '来自 Code Wiki 搜索框的开源复现。两束蓝白光相隔半圈，以 15 秒为周期沿胶囊移动，内层暗玻璃压住尾光。',`
-.$ { overflow:hidden;border:0;background:color-mix(in srgb,var(--lumen-base) 72%,#8193b2);box-shadow:0 -16px 23px 7px color-mix(in srgb,var(--glow) 15%,transparent) }
-.$::before,.$::after { content:"";position:absolute;width:43%;aspect-ratio:2/1;background:radial-gradient(100% 100% at right,#000,#ffffff 5%,var(--glow) 40%,transparent 80%);offset-path:border-box;offset-anchor:100% 50%;filter:blur(3px);animation:$-trail var(--speed) linear infinite }
-.$::before {opacity:.5}
-.$::after {animation-delay:calc(var(--speed) * -.5)}
-.$ .lumen-surface {box-sizing:border-box;position:absolute;inset:1px;border-radius:inherit;background:color-mix(in srgb,var(--lumen-base) 96%,transparent);backdrop-filter:blur(8px);z-index:1;pointer-events:none}
-@keyframes $-trail {from{offset-distance:0%}to{offset-distance:100%}}`);
   add('dictation','Transcription Glow','混合光效','#6096ff',
     'https://github.com/saul-dsh/dsh-siri-voice/blob/e1b5bc1aaef3c43f8d02a7220caac6356c760419/client.js',
     '来自 DeepSeek Harness 语音输入插件的转写状态。底部内光每 1.7 秒呼吸一次，细蓝紫弧以独立的 4.4 秒周期绕行。',`

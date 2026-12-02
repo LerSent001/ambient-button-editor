@@ -51,7 +51,7 @@ async function checkEffects() {
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
-  for(const node of button.querySelectorAll('.ls-optics,.ls-slice,.ls-axis,.ls-fluid,.ls-mote'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.ls-optics,.ls-metal,.ls-flare,.ls-reflector,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote'))layers.push([node,null]);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
    return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration'].map(k=>s[k]).join('|');
@@ -111,12 +111,35 @@ try {
  await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
- const unique=await evaluate("document.querySelectorAll('.tile[data-id=zenith]').length===0 && !!document.querySelector('.tile[data-id=smokepill]')");
- assert(unique,'merged direction and smoke entries');
- await visit('./?preset=zenith','.tile');
- assert.equal(await evaluate("document.querySelector('#fx-direction')?.value"),'180');
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,14);
- console.log('14 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ for(const id of ['zenith','horizonlight','grainshift','codewiki']){
+  await visit('./?preset='+id,'.tile');
+  assert.equal(await evaluate("document.querySelector('.tile[aria-pressed=true]').dataset.id"),'spectral');
+  assert.equal(await evaluate("!!document.querySelector('.tile[data-id="+id+"]')"),false);
+ }
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,12);
+ for(const id of ['prismhome','liquidsend']){
+  const trace=await evaluate(`(()=>{
+   document.querySelector('[data-id="${id}"]').click();document.querySelector('#reset').click();
+   const button=document.querySelector('#sample button');
+   const layers=[...button.querySelectorAll('.ls-metal,.ls-flare')];
+   return layers.map(layer=>{
+    const animation=layer.getAnimations()[0];animation.pause();
+    const duration=animation.effect.getTiming().duration;
+    return Array.from({length:121},(_,i)=>{
+     animation.currentTime=duration*i/120;
+     const m=new DOMMatrixReadOnly(getComputedStyle(layer).transform);
+     return Math.atan2(m.b,m.a)*180/Math.PI;
+    });
+   })
+  })()`);
+  assert.equal(trace.length,2);
+  for(const angles of trace){
+   assert(Math.max(...angles)-Math.min(...angles)>25,id+' reflection motion');
+   assert(Math.abs(angles[0]-angles.at(-1))<.01,id+' loop seam');
+   assert(angles.slice(1).every((v,i)=>Math.abs(v-angles[i])<3.5),id+' jumped between phases');
+  }
+ }
+ console.log('12 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
