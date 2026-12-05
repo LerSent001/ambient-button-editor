@@ -14,7 +14,7 @@ The editor opens in English. Switch languages with **EN / CN**. Choose an easing
 | iOS · SwiftUI | Add the copied Swift file to your target. Use `LumenButton { /* action */ }` with the frame size at the top of the file. A transparent WKWebView renders the embedded button. |
 | Android · Java | Save as `LumenButton.java` and add your app's package declaration. Construct `new LumenButton(context)`, set an `OnClickListener`, and add the view to a layout. The generated size is in dp. |
 
-Each mobile component contains the current HTML and CSS, including any smoke mask. It runs offline inside the system web engine and forwards button activation to the app. Use a current WebKit or Android System WebView. Platform fonts, emoji and device scale can affect individual pixels. All 14 components were compiled and exercised on an iOS 26.4 simulator and an Android 16 emulator with System WebView 133.
+Each mobile component contains the current HTML and CSS, including any smoke mask. It runs offline inside the system web engine and forwards button activation to the app. Use a current WebKit or Android System WebView. Platform fonts, emoji and device scale can affect individual pixels. The original 14 presets were compiled and exercised on an iOS 26.4 simulator and an Android 16 emulator with System WebView 133.
 
 界面默认英文，可切换中文并记住选择。导出平台在右上角选择。Web 代码可直接粘贴进网页；SwiftUI 和 Android 组件使用内嵌 WebView 在 App 内离线绘制同一款按钮，点击会回调给宿主。演示倍率和编辑器网格不会进入导出结果。
 
@@ -30,7 +30,7 @@ Each mobile component contains the current HTML and CSS, including any smoke mas
 
 在独立 Chrome 测试配置中启用远程调试，启动本地站后执行 `CHROME_DEBUG_URL=http://127.0.0.1:9376 node scripts/verify.mjs http://127.0.0.1:8000/`（Node 22 或以上）。该测试在目标站点的测试配置中写入草稿并使用剪贴板，请使用临时浏览器配置。
 
-测试逐一调整 14 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
+测试逐一调整所有预设，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
 
 运动规律提供「默认」「先快后慢」「先慢后快」「两边慢中间快」「两边快中间慢」。默认沿用各层原本的节奏。支持连续运动的预设可调节曲线，Smoke Pill 使用逐帧烟雾，保留原播放方式。调节周期会保留当前动画进度。连续光效支持 0.5–20 秒，96 帧的 Smoke Pill 支持 0.5–6.4 秒，在上限每秒仍可更新 15 帧。旧草稿超出范围的周期会自动收回到该款的边界。系统开启“减少动态效果”时预览默认静止，可按“播放”检查动画。独立导出继续遵循浏览者的系统偏好。
 
@@ -59,6 +59,10 @@ Smoke Pill 根据 MetalForge 公开预览独立重建；烟丝遮罩由 scripts/
 Shield Bloom 的亮核、余光和较宽的紫色光晕分别沿按钮圆角路径取位，靠按钮轮廓裁切。转动方向可以把它们移到侧边、顶边或四个圆角。Prismatic Footlight 的投光覆盖整条下沿，底部光晕和亮边共享同一组颜色及动画周期。
 
 Kraken 原片的拆解说明作者在 EEVEE 中编排关键帧和速度变化，再以 Cycles 渲染体积散射和随速度变化的气泡。按钮将这种远近关系转译为 HTML + CSS。每个气泡只保存初始坐标、相位、轨道半径等参数。浏览器按当前时间计算其位移、大小与亮度，前景散景和背景散射光分层绘制。导出的按钮离线即可运行。
+
+## Edge Tide
+
+参考 sucodeee 的 SwiftUI Edge Glow 冰蓝／紫色段，底部内沿聚光，亮带沿两侧上行，最后整圈余光渐隐。默认每 7.25 秒自动循环，可调主辅光色、光区高度和周期。[Inspora 原帖](https://x.com/insporadesign/status/2125833315521380646)
 
 ## 悬停光效
 

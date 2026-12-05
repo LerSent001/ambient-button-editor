@@ -4,7 +4,7 @@ const effects = (() => {
   const presets = {
     krakenscatter:['#7458d8',10], prismhome:['#ffcc80',4.98], liquidsend:['#353538',3.34],
     shieldbloom:['#f389ff',3], risingmotes:['#e5d4ff',3.6],
-    spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
+    edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
     dictation:['#be78ff',1.7],
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
@@ -78,7 +78,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
     }[id];
     if (originalLicense) css = '/* '+"MIT License\n\nOWNER\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.".replace('OWNER',originalLicense)+' */\n'+css;
     const study=edgeStudies.ids.includes(id);
-    const surface=interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : id==='dictation' ? '<i class="lumen-surface"></i>' : '';
+    const surface=id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : id==='dictation' ? '<i class="lumen-surface"></i>' : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
@@ -100,6 +100,8 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
         }
         if(id==='risingmotes')control('count','粒子数量',6,44,28,'','');
       }
+    } else if(id==='edgetide'){
+      control('depth','光区高度',25,90,62,'%','@ .eg-well::before {height:VALUE}');
     } else if(id==='smokepill'){
       control('density','烟光浓度',20,100,100,'%','@::before {opacity:VALUE}');
     } else if(id==='dictation'){
@@ -125,6 +127,70 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ .sp-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:1.7px;box-sizing:border-box;background:var(--arc);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
+  // The source rises from the lower lip, travels up both sides, then settles
+  // into a two-tone rim. The loop replaces the gesture and its release.
+  add('edgetide','Edge Tide','混合光效','#79e4ff','https://x.com/insporadesign/status/2125833315521380646','依据 sucodeee 的 SwiftUI Edge Glow，将底部聚光、双侧上行和全缘余辉编排成自动循环。',`
+.$ {
+  --cool:#9b8dff;
+  --ice:color-mix(in srgb,var(--glow) 38%,white);
+  --lilac:color-mix(in srgb,var(--cool) 45%,white);
+  --cycle:var(--speed) var(--lumen-curve,ease-in-out) infinite;
+  box-shadow:0 1px 3px color-mix(in srgb,var(--glow) 18%,transparent);
+  animation:$-spill var(--cycle);
+}
+.$::before,.$::after,.$ .eg-well,.$ .eg-wave {
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+}
+.$::before,.$::after {
+  box-shadow:inset 0 0 0 .75px var(--edge),inset 0 0 3px var(--edge),
+    inset 0 0 9px color-mix(in srgb,var(--edge) 52%,transparent),
+    0 0 3px color-mix(in srgb,var(--edge) 30%,transparent);
+}
+.$::before {
+  --edge:var(--glow);mask-image:linear-gradient(to top,black 8%,transparent 95%);
+  animation:$-lower var(--cycle);
+}
+.$::after {
+  --edge:var(--cool);mask-image:linear-gradient(to bottom,black 5%,transparent 88%);
+  animation:$-upper var(--cycle);
+}
+.$ .eg-well {overflow:hidden}
+.$ .eg-well::before {
+  content:"";position:absolute;inset:auto -4% 0;height:62%;transform-origin:center bottom;
+  background:
+    radial-gradient(ellipse 35% 26% at 54% 104%,var(--ice) 8%,var(--glow) 36%,transparent 100%),
+    radial-gradient(ellipse 29% 100% at 62% 107%,var(--glow),transparent 100%),
+    radial-gradient(ellipse 32% 112% at 36% 114%,var(--cool),transparent 97%),
+    radial-gradient(ellipse 72% 40% at 50% 112%,var(--ice),transparent 98%);
+  animation:$-gather var(--cycle);
+}
+.$ .eg-wave {
+  box-shadow:inset 2px 0 2px -1px var(--lilac),inset -2px 0 2px -1px var(--ice),
+    inset 5px 0 7px -3px var(--cool),inset -5px 0 7px -3px var(--glow);
+  mask-image:linear-gradient(to bottom,transparent 31%,black 50%,transparent 69%);
+  mask-size:100% 210%;mask-repeat:no-repeat;animation:$-rise var(--cycle);
+}
+@keyframes $-gather {
+  0%,100% {opacity:.8;transform:scale(.95,.5)}
+  15% {opacity:.83;transform:scale(1,.63)}
+  29%,31% {opacity:1;transform:scale(1.04,1)}
+  38%,88% {opacity:0;transform:scale(1.07,.84)}
+}
+@keyframes $-rise {
+  0%,27% {mask-position:50% 0%;opacity:0}
+  31% {mask-position:50% 9%;opacity:.9}
+  39% {mask-position:50% 88%;opacity:.92}
+  45%,100% {mask-position:50% 100%;opacity:0}
+}
+@keyframes $-spill {
+  0%,100% {box-shadow:0 1px 3px color-mix(in srgb,var(--glow) 18%,transparent)}
+  30% {box-shadow:0 2px 5px color-mix(in srgb,var(--glow) 38%,transparent)}
+  40% {box-shadow:0 0 2px color-mix(in srgb,var(--cool) 14%,transparent)}
+  65%,83% {box-shadow:0 -1px 4px color-mix(in srgb,var(--cool) 30%,transparent),0 1px 3px color-mix(in srgb,var(--glow) 24%,transparent)}
+}
+@keyframes $-lower {0%,100%{opacity:.34} 30%{opacity:.91} 39%{opacity:.25} 63%,82%{opacity:.78}}
+@keyframes $-upper {0%,27%,100%{opacity:0} 42%{opacity:.28} 65%,83%{opacity:.87}}
+`);
   for(const h of hoverStudies)add(h.id,h.name,h.category,h.primary,h.source,h.description,h.css,h);
   const studies = [
     ['krakenscatter','Kraken Scatter','Sparkle','#bea8ff','https://x.com/alyx_so/status/2127832748203126931','蓝紫雾光中，远处细亮的粒群随速度变化聚散，近处失焦的气泡在前景掠过。'],
