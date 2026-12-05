@@ -51,11 +51,11 @@ async function checkEffects() {
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
-  for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well'))layers.push([node,'::before'],[node,'::after']);
-  for(const node of button.querySelectorAll('.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well,.gw-field,.gw-grains'))layers.push([node,'::before'],[node,'::after']);
+  for(const node of button.querySelectorAll('.gw-field,.gw-grains,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
-   return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration','transitionDuration'].map(k=>s[k]).join('|');
+   return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','maskImage','maskSize','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration','transitionDuration'].map(k=>s[k]).join('|');
   }).join('\n');
  };
  const names=[];
@@ -80,9 +80,12 @@ async function checkEffects() {
   }
   const interactive=!document.querySelector('#hoverPreview').hidden;
   if(interactive){document.querySelector('#hoverPreview').click();await new Promise(r=>setTimeout(r,650))}
+  assert(!tile.querySelector('.tit') && tile.getAttribute('aria-label'),name+' visual tile must have only an accessible name');
+  const selection=getComputedStyle(tile).boxShadow;
+  assert(selection!=='none' && !selection.includes('inset'),name+' missing outer selection glow');
   const thumb=tile.querySelector('.thumb div').firstElementChild;
   assert(thumb.getAnimations({subtree:true}).every(a=>a.playState==='paused'),name+' thumbnail must remain at its initial phase');
-  if(name==='edgetide'){
+  if(name==='edgetide'||name==='grainwave'){
    const live=document.querySelector('#sample button');
    const period=Number(document.querySelector('#speed').value)*1000;
    assert(!interactive && live.getAnimations({subtree:true}).every(a=>a.playState==='running'),name+' should play on load');
@@ -203,7 +206,7 @@ try {
   assert.equal(await evaluate("document.querySelector('.tile[aria-pressed=true]').dataset.id"),'spectral');
   assert.equal(await evaluate("!!document.querySelector('.tile[data-id="+id+"]')"),false);
  }
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,15);assert(names.includes('edgetide'));
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,16);assert(names.includes('grainwave'));
  console.log(names.length+' presets: '+3*names.length+' clipboard exports, native document parity, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');

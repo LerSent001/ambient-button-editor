@@ -60,6 +60,12 @@ Shield Bloom 的亮核、余光和较宽的紫色光晕分别沿按钮圆角路�
 
 Kraken 原片的拆解说明作者在 EEVEE 中编排关键帧和速度变化，再以 Cycles 渲染体积散射和随速度变化的气泡。按钮将这种远近关系转译为 HTML + CSS。每个气泡只保存初始坐标、相位、轨道半径等参数。浏览器按当前时间计算其位移、大小与亮度，前景散景和背景散射光分层绘制。导出的按钮离线即可运行。
 
+Prismatic Refraction 和 Liquid Metal 的锐利反光与三层辉光共用同一条周长轨迹。窄层保留局部色散，宽层将亮带的颜色投向按钮外侧。两款材质保留各自的采样色标与默认周期。[AI Glow Button 光效参考](https://uberdesigner.ai/t/ai-glow-button)
+
+## Grain Wave
+
+错开的圆点在按钮底部组成两座近似对称的波峰，向中央靠拢，轻微起伏后再次分开。默认循环 5.6 秒，可调光区高度、颗粒间距、两种主色和运动曲线。[Voice 动态参考](https://x.com/Jakubantalik/status/2123457524070273426) · [Border Beam 颗粒参考](https://x.com/Jakubantalik/status/2127815385822945670)
+
 ## Edge Tide
 
 参考 sucodeee 的 SwiftUI Edge Glow 冰蓝／紫色段，底部内沿聚光，亮带沿两侧上行，最后整圈余光渐隐。默认每 7.25 秒自动循环，可调主辅光色、光区高度和周期。[Inspora 原帖](https://x.com/insporadesign/status/2125833315521380646)

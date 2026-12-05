@@ -4,7 +4,7 @@ const effects = (() => {
   const presets = {
     krakenscatter:['#7458d8',10], prismhome:['#ffcc80',4.98], liquidsend:['#353538',3.34],
     shieldbloom:['#f389ff',3], risingmotes:['#e5d4ff',3.6],
-    edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
+    grainwave:['#ee93cd',5.6], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
     dictation:['#be78ff',1.7],
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
@@ -78,7 +78,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
     }[id];
     if (originalLicense) css = '/* '+"MIT License\n\nOWNER\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.".replace('OWNER',originalLicense)+' */\n'+css;
     const study=edgeStudies.ids.includes(id);
-    const surface=id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : id==='dictation' ? '<i class="lumen-surface"></i>' : '';
+    const surface=id==='grainwave' ? '<i class="gw-field"><i class="gw-grains"></i></i>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : id==='dictation' ? '<i class="lumen-surface"></i>' : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
@@ -100,6 +100,9 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
         }
         if(id==='risingmotes')control('count','粒子数量',6,44,28,'','');
       }
+    } else if(id==='grainwave'){
+      control('depth','光区高度',20,56,47,'%','@ .gw-field {height:VALUE}');
+      control('grain','颗粒间距',1.5,3.5,2.25,'px','@ .gw-grains {mask-size:calc(VALUE * 12) calc(VALUE * 8)}');
     } else if(id==='edgetide'){
       control('depth','光区高度',25,90,62,'%','@ .eg-well::before {height:VALUE}');
     } else if(id==='smokepill'){
@@ -113,7 +116,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
     } else {
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
-    list.push({ hasCurve:rules.includes('var(--lumen-curve,'),hover:!!interaction||id==='prism',revealOnHover:!!interaction,inside:!!interaction?.inside,colors,controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
+    list.push({ hasCurve:rules.includes('var(--lumen-curve,'),hover:!!interaction||id==='prism',revealOnHover:!!interaction,inside:id==='grainwave'||!!interaction?.inside,colors,controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
       // The smoke atlas contains 96 poses. Keep at least 15 updates per second.
       maxPeriod:id==='smokepill'?96/15:20 });
   }
@@ -127,6 +130,50 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ .sp-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:1.7px;box-sizing:border-box;background:var(--arc);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
+  // A repeating, staggered field of round grains. The mask is geometry only;
+  // animating the light underneath it gives the crests continuous soft edges.
+  function grainMask(){
+    let seed=31415;
+    const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    const dots=[];
+    for(let row=0;row<8;row++){
+      for(let col=0;col<12;col++){
+        if(noise()<.11)continue;
+        const x=(col+.30+.37*(row%2)+(noise()-.5)*.24).toFixed(2);
+        const y=(row+.5+(noise()-.5)*.32).toFixed(2);
+        dots.push('<circle cx="'+x+'" cy="'+y+'" r="'+(.15+noise()*.20).toFixed(2)+'" opacity="'+(.55+noise()*.45).toFixed(2)+'"/>');
+      }
+    }
+    return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">'+dots.join('')+'</svg>')+'")';
+  }
+  add('grainwave','Grain Wave','内部氛围光','#69ead4','https://x.com/Jakubantalik/status/2123457524070273426','以 Voice 的底部声浪和 Border Beam 的离散亮点为参考。双侧峰向中央汇拢，再从中间分开。',`
+@property --$-x {syntax:"<percentage>";inherits:true;initial-value:21%}
+@property --$-wing {syntax:"<percentage>";inherits:true;initial-value:90%}
+@property --$-mid {syntax:"<percentage>";inherits:true;initial-value:25%}
+@property --$-slip {syntax:"<percentage>";inherits:true;initial-value:0%}
+.$ {overflow:hidden}
+.$ .gw-field {position:absolute;inset:auto 0 0;height:47%;pointer-events:none;
+ --lobes:radial-gradient(ellipse 23% var(--$-wing) at var(--$-x) 106%,black 20%,transparent 100%),
+ radial-gradient(ellipse 23% calc(var(--$-wing) * .94) at calc(100% - var(--$-x) + var(--$-slip)) 104%,black 20%,transparent 100%),
+ radial-gradient(ellipse 25% var(--$-mid) at calc(50% + var(--$-slip)) 105%,black 22%,transparent 100%),
+ radial-gradient(ellipse 58% 19% at 50% 104%,black 20%,transparent);
+ --spectrum:linear-gradient(105deg,var(--glow) 7%,color-mix(in srgb,var(--glow) 84%,white) 23%,#ee93cd 48%,color-mix(in oklch,#ee93cd 55%,var(--glow)) 69%,#ee93cd 86%,var(--glow) 100%);
+ animation:$-swell var(--speed) var(--lumen-curve,ease-in-out) infinite}
+.$ .gw-field::before,.$ .gw-grains::before {content:"";position:absolute;inset:0;
+ background:var(--spectrum);background-size:155% 100%;background-position:var(--$-x) 50%;mask-image:var(--lobes)}
+.$ .gw-field::before {filter:blur(2.6px);opacity:.16}
+.$ .gw-grains {position:absolute;inset:0;mask-image:${grainMask()};mask-size:27px 18px;mask-position:center bottom;
+ animation:$-drift var(--speed) var(--lumen-curve,ease-in-out) infinite}
+@keyframes $-drift {0%,100%{mask-position:50% 100%} 43%{mask-position:calc(50% + .8px) calc(100% - .7px)} 72%{mask-position:calc(50% - .45px) calc(100% - .2px)}}
+@keyframes $-swell {
+ 0%,100% {--$-x:19%;--$-wing:94%;--$-mid:23%;--$-slip:0%}
+ 17% {--$-x:25%;--$-wing:71%;--$-mid:37%;--$-slip:1.4%}
+ 36% {--$-x:37%;--$-wing:69%;--$-mid:63%;--$-slip:-1%}
+ 49% {--$-x:43%;--$-wing:46%;--$-mid:101%;--$-slip:1%}
+ 58% {--$-x:42%;--$-wing:53%;--$-mid:76%;--$-slip:-1.3%}
+ 67% {--$-x:39%;--$-wing:55%;--$-mid:92%;--$-slip:0%}
+ 85% {--$-x:27%;--$-wing:84%;--$-mid:39%;--$-slip:1.2%}
+}`);
   // The source rises from the lower lip, travels up both sides, then settles
   // into a two-tone rim. The loop replaces the gesture and its release.
   add('edgetide','Edge Tide','混合光效','#79e4ff','https://x.com/insporadesign/status/2125833315521380646','依据 sucodeee 的 SwiftUI Edge Glow，将底部聚光、双侧上行和全缘余辉编排成自动循环。',`

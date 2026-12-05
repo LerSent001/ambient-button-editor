@@ -39,7 +39,10 @@ const edgeStudies = (() => {
   function surface(id) {
     if(ring(id)){
       const edges=['top','tr','right','br','bottom','bl','left','tl'];
-      return '<i class="ls-optics"><i class="ls-track">'+edges.map(edge=>'<b class="ls-'+edge+'"></b>').join('')+'</i></i>';
+      const sectors=edges.map(edge=>'<b class="ls-'+edge+'"></b>').join('');
+      const layers=['core','near','mid','far'].map(layer=>
+        '<i class="ls-emission ls-'+layer+'"><i class="ls-optics"><i class="ls-track">'+sectors+'</i></i></i>');
+      return '<i class="ls-rim-field">'+layers.join('')+'</i>';
     }
     if(id==='shieldbloom')return '<i class="ls-zone"><b class="ls-fluid ls-wash"></b><b class="ls-fluid ls-wake"></b><b class="ls-fluid ls-core"></b></i>';
     const layers = id==='krakenscatter'
@@ -185,7 +188,7 @@ const edgeStudies = (() => {
     });
     stops.push(stops[0].replace('var(--$-offset0)','(1 + var(--$-offset0))'));
     const metalEdge=id==='liquidsend' ? `
-.$::before {content:"";position:absolute;inset:var(--lumen-rim);border-radius:max(0px,calc(var(--lumen-radius) - var(--lumen-rim)));
+.$::before {content:"";position:absolute;z-index:3;pointer-events:none;inset:var(--lumen-rim);border-radius:max(0px,calc(var(--lumen-radius) - var(--lumen-rim)));
  padding:clamp(.5px,calc(var(--lumen-rim) * .42),.9px);background:linear-gradient(160deg,var(--ink-62647b),var(--ink-363f5e) 36%,var(--ink-1e1e24) 65%,var(--ink-707288));
  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 .$ .ls-track::after {content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
@@ -195,6 +198,21 @@ ${registers}
 @property --$-walk {syntax:"<number>";inherits:true;initial-value:0}
 .$ {container-type:size;
  ${inks.join('\n')}}
+.$ .ls-rim-field {position:absolute;inset:0;border-radius:inherit;
+ --orbit:calc(var(--$-walk) * 1turn);
+ --t:calc(var(--orbit) + 18deg * sin(var(--orbit)));
+ --wave0:sin(var(--t));--wave1:calc(1 - cos(var(--t)));--wave2:sin(2 * var(--t));--wave3:calc(1 - cos(2 * var(--t)));
+ --wave4:sin(3 * var(--t));--wave5:calc(1 - cos(3 * var(--t)));
+ ${material}
+ --advance:calc(var(--$-walk) + .045 * sin(var(--orbit)) + .011 * (1 - cos(2 * var(--orbit))));
+ animation:$-clockwise var(--speed) var(--lumen-curve,linear) infinite}
+.$ .ls-emission {position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.$ .ls-near,.$ .ls-mid,.$ .ls-far {mix-blend-mode:screen}
+.$ .ls-far {filter:blur(9px);opacity:${id==='prismhome'?'.64':'.38'}}
+.$ .ls-mid {filter:blur(4px);opacity:${id==='prismhome'?'.78':'.52'}}
+.$ .ls-near {filter:blur(1.3px);opacity:.85}
+.$ .ls-core {z-index:2}
+.$ .ls-rim-field::before {content:"";position:absolute;inset:var(--lumen-rim);border-radius:max(0px,calc(var(--lumen-radius) - var(--lumen-rim)));background:var(--lumen-base);z-index:1}
 .$ .ls-optics {position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;padding:var(--lumen-rim);
  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;overflow:hidden}
 .$ .ls-track {position:absolute;inset:0;display:grid;border-radius:inherit;
@@ -202,15 +220,9 @@ ${registers}
  --h:calc(100cqw - 2 * var(--bend));--v:calc(100cqh - 2 * var(--bend));
  --arc:calc(pi * .5 * (var(--bend) - var(--lumen-rim) / 2));
  --half:calc(var(--h) + var(--v) + 2 * var(--arc));--loop:calc(2 * var(--half));
- --t:calc(var(--$-walk) * 1turn);
- --wave0:sin(var(--t));--wave1:calc(1 - cos(var(--t)));--wave2:sin(2 * var(--t));--wave3:calc(1 - cos(2 * var(--t)));
- --wave4:sin(3 * var(--t));--wave5:calc(1 - cos(3 * var(--t)));
- ${material}
- --advance:calc(var(--$-walk) + .038 * var(--wave0) - .012 * var(--wave2));
  --travel:calc(var(--loop) * (var(--advance) + tan(atan2(var(--lumen-direction,0deg),1turn))) + var(--h) / 2);
  grid-template:var(--bend) 1fr var(--bend) / var(--bend) 1fr var(--bend);
- grid-template-areas:"tl top tr" "left . right" "bl bottom br";direction:ltr;
- animation:$-clockwise var(--speed) var(--lumen-curve,linear) infinite}
+ grid-template-areas:"tl top tr" "left . right" "bl bottom br";direction:ltr}
 .$ .ls-track>b {display:block;--colors:${stops.join(',')};--from:calc(var(--travel) - var(--start));--span:var(--loop);background:repeating-linear-gradient(var(--bearing),var(--colors))}
 .$ .ls-track>:is(.ls-tr,.ls-br,.ls-bl,.ls-tl) {--from:calc(90deg * tan(atan2(var(--travel) - var(--start),var(--arc))));--span:calc(90deg * tan(atan2(var(--loop),var(--arc))));background:repeating-conic-gradient(from var(--bearing) at var(--pivot),var(--colors))}
 .$ .ls-top {grid-area:top;--start:0px;--bearing:90deg}

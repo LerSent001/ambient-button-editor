@@ -51,7 +51,7 @@ async function checkRimTravel(id){
  const motion=await evaluate(`(()=>{
   const track=document.querySelector('#sample .ls-track'),probe=document.createElement('i');
   probe.style.position='absolute';track.append(probe);
-  const animation=track.getAnimations()[0];animation.pause();
+  const animation=track.closest('.ls-rim-field').getAnimations()[0];animation.pause();
   const states=[];
   for(let i=0;i<=64;i++){
    animation.currentTime=animation.effect.getTiming().duration*i/64;

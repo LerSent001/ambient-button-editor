@@ -190,12 +190,12 @@ function tiles(){
  for(const e of list){
   const tile=document.createElement('button');
   tile.className='tile';tile.dataset.id=e.id;tile.setAttribute('aria-label',e.name);
-  tile.innerHTML='<span class="thumb" aria-hidden="true"><div></div></span><span class="tit"></span>';
+  tile.innerHTML='<span class="thumb" aria-hidden="true"><div></div></span>';
   const thumb=tile.querySelector('.thumb div');
   thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');
   paint(thumb.firstElementChild,e,defaults(e),sharedDefaults);
   thumb.firstElementChild.toggleAttribute('data-hover-preview',e.hover);
-  tile.lastChild.textContent=e.name;tile.onclick=()=>select(e);
+  tile.onclick=()=>select(e);
   grid.append(tile);
  }
  select(list.includes(current)?current:list[0]);
