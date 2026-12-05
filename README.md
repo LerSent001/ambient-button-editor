@@ -2,7 +2,21 @@
 
 [Lumen 在线编辑器](https://lersent001.github.io/ambient-button-editor/)
 
-选择预设，修改文字、配色、动画周期、圆角、外部光晕和字号，点击「复制成品代码」，将整段代码粘贴进页面。预览缩放、网格及暂停只影响画布。文字、底色、字号和圆角随同一枚按钮跨预设共享。浏览器在本机自动保存共享设置与各款光效参数，刷新后可继续调整。「样式参数」旁的「重置样式」同时恢复共享按钮外观和当前预设的配色、运动规律及参数。手机上滚动到参数区时，画布会停靠在顶部。
+选择预设，修改文字、配色、动画周期、圆角、外部光晕和字号，点击「复制成品代码」，将整段代码粘贴进页面。预览默认放大到 200%，小屏自动适配可用宽度。缩放、点阵背景及播放控制仅作用于画布。文字、底色、字号和圆角随同一枚按钮跨预设共享。浏览器在本机自动保存共享设置与各款光效参数，刷新后可继续调整。「样式参数」旁的「重置样式」同时恢复共享按钮外观和当前预设的配色、运动规律及参数。手机上滚动到参数区时，画布会停靠在顶部。
+
+## Platforms and controls
+
+The editor opens in English. Switch languages with **EN / CN**. Choose an easing curve by its shape; hover or use keyboard focus for its name. Select an export platform next to the copy icon.
+
+| Target | Use the copied code |
+| --- | --- |
+| Web | Paste the full HTML + CSS snippet into your page. |
+| iOS · SwiftUI | Add the copied Swift file to your target. Use `LumenButton { /* action */ }` with the frame size at the top of the file. A transparent WKWebView renders the embedded button. |
+| Android · Java | Save as `LumenButton.java` and add your app's package declaration. Construct `new LumenButton(context)`, set an `OnClickListener`, and add the view to a layout. The generated size is in dp. |
+
+Each mobile component contains the current HTML and CSS, including any smoke mask. It runs offline inside the system web engine and forwards button activation to the app. Use a current WebKit or Android System WebView. Platform fonts, emoji and device scale can affect individual pixels. All 14 components were compiled and exercised on an iOS 26.4 simulator and an Android 16 emulator with System WebView 133.
+
+界面默认英文，可切换中文并记住选择。导出平台在右上角选择。Web 代码可直接粘贴进网页；SwiftUI 和 Android 组件使用内嵌 WebView 在 App 内离线绘制同一款按钮，点击会回调给宿主。演示倍率和编辑器网格不会进入导出结果。
 
 ## 本地运行
 

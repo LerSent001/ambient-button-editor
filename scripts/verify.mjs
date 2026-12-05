@@ -69,14 +69,14 @@ async function checkEffects() {
   assert(!document.querySelector('#palette [data-paint^="ink-"],#focus'),name+' obsolete controls');
   if(!row.hidden){
    const original=document.querySelector('#sample button');
-   assert(curve.value==='default' && curve.options[0].text==='默认',name+' default curve');
+   assert(curve.querySelector('input:checked').value==='default' && curve.querySelectorAll('input[type=radio]').length===5,name+' default curve');
    for(const key of ['fastStart','slowStart','fastMiddle','slowMiddle','default']){
-    curve.value=key;curve.dispatchEvent(new Event('change'));
+    curve.querySelector('input[value='+key+']').click();
     const easing=original.style.getPropertyValue('--lumen-curve');
     assert(key==='default'?!easing:!!easing,name+' missing curve '+key);
     assert(tile.querySelector('.thumb div').firstElementChild.style.getPropertyValue('--lumen-curve')===easing,name+' preview curve');
    }
-   curve.value='fastMiddle';curve.dispatchEvent(new Event('change'));
+   curve.querySelector('input[value=fastMiddle]').click();
   }
   const interactive=!document.querySelector('#hoverPreview').hidden;
   if(interactive){document.querySelector('#hoverPreview').click();await new Promise(r=>setTimeout(r,650))}
@@ -109,6 +109,24 @@ async function checkEffects() {
    await new Promise(r=>setTimeout(r,25));
   }
   assert(snippet.includes('试用 &lt;&amp;&gt; '+name),name+' clipboard');
+  const platform=document.querySelector('#platform');
+  let iosDocument;
+  for(const kind of ['ios','android']){
+   platform.value=kind;platform.dispatchEvent(new Event('change'));
+   await navigator.clipboard.writeText('');document.querySelector('#copy').click();
+   let native='';
+   for(let attempt=0;attempt<30&&!native;attempt++){
+    await new Promise(r=>setTimeout(r,20));native=await navigator.clipboard.readText();
+   }
+   if(kind==='ios'){
+    iosDocument=native.match(/private static let document = (#+)"""\n([\s\S]*?)\n"""\1/)[2];
+    assert(iosDocument.includes(snippet.replace('<button type="button"','<button type="submit"')),name+' iOS export');
+   }else{
+    const chunks=[...native.matchAll(/html\.append\(("(?:[^"\\]|\\.)*")\);/g)];
+    assert(chunks.map(m=>JSON.parse(m[1])).join('')===iosDocument,name+' Android export');
+   }
+  }
+  platform.value='web';platform.dispatchEvent(new Event('change'));
   const frame=document.createElement('iframe');
   frame.style.cssText='position:fixed;left:-2000px;width:720px;height:240px';
   const loaded=new Promise(resolve=>frame.onload=resolve);
@@ -162,7 +180,7 @@ try {
   assert.equal(await evaluate("!!document.querySelector('.tile[data-id="+id+"]')"),false);
  }
  const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,14);
- console.log('14 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ console.log('14 presets: 42 clipboard exports, native document parity, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -171,15 +189,14 @@ try {
  assert.equal(mobile.width,390);assert(mobile.top>=-1 && mobile.slider>=mobile.bottom && mobile.slider<844,JSON.stringify(mobile));
  const behavior=await evaluate(`(()=>{
   document.querySelector('#reset').click();
-  const reset=document.querySelector('#label').value==='Generate' && document.querySelector('#primary').value===current.primary && document.querySelector('#curve').value==='default' && !document.querySelector('#resetFace');
+  const reset=document.querySelector('#label').value==='Generate' && document.querySelector('#primary').value===current.primary && document.querySelector('#curve input:checked').value==='default' && !document.querySelector('#resetFace');
   document.querySelector('#pause').click();
   const paused=document.querySelector('#sample button').getAnimations({subtree:true}).every(a=>a.playState==='paused');
-  document.querySelector('#dots').click();
-  return reset && paused && document.querySelector('.canvas').classList.contains('plain');
+  return reset && paused && !document.querySelector('#dots') && getComputedStyle(document.querySelector('.canvas'),'::before').maskImage.includes('radial-gradient');
  })()`);assert(behavior,'reset, pause or grid');
  await command('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  assert.equal(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).length"),0);
- assert.equal(await evaluate("document.querySelector('#pause').textContent"),'播放');
+ assert.equal(await evaluate("document.querySelector('#pause').getAttribute('data-tip')"),'播放');
  await evaluate("document.querySelector('#pause').click()");
  assert(await evaluate("document.querySelector('#sample button').getAnimations({subtree:true}).some(a=>a.playState==='running')"));
  assert(!await evaluate("code().includes('data-motion-preview=')"),'preview override leaked into markup');
