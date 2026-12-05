@@ -18,10 +18,6 @@ fieldset{min-inline-size:0}legend+*{clear:both}fieldset>label[for=label]{display
 
 header>.export{margin-left:auto}
 
-#resetFace{margin-top:8px;font-size:12px}
 
-#palette .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(25px,1fr));gap:5px}
-.chips input[type=color]{width:100%;height:25px;padding:1px;background:transparent;border:1px solid #45434e;border-radius:4px}
-.palette-heading{display:flex;align-items:center;justify-content:space-between;margin:12px 0 5px;color:#c6c3cd;font-size:14px}
-.palette-heading output{font:12px monospace;color:#d4cedd}
+.curve-row:not([hidden]){display:grid;gap:5px;margin:12px 0 0}.curve-row select{width:100%}
 @media(min-width:761px){main{height:calc(100dvh - 66px)}.inspector{overflow-y:auto}}

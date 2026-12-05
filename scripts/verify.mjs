@@ -64,6 +64,20 @@ async function checkEffects() {
   const name=tile.dataset.id;
   // Reset ensures the same baseline when the suite runs twice.
   document.querySelector('#reset').click();
+  const curve=document.querySelector('#curve'), row=document.querySelector('#curveRow');
+  assert(row.hidden===(name==='smokepill'),name+' motion control visibility');
+  assert(!document.querySelector('#palette [data-paint^="ink-"],#focus'),name+' obsolete controls');
+  if(!row.hidden){
+   const original=document.querySelector('#sample button');
+   assert(curve.value==='default' && curve.options[0].text==='默认',name+' default curve');
+   for(const key of ['fastStart','slowStart','fastMiddle','slowMiddle','default']){
+    curve.value=key;curve.dispatchEvent(new Event('change'));
+    const easing=original.style.getPropertyValue('--lumen-curve');
+    assert(key==='default'?!easing:!!easing,name+' missing curve '+key);
+    assert(tile.querySelector('.thumb div').firstElementChild.style.getPropertyValue('--lumen-curve')===easing,name+' preview curve');
+   }
+   curve.value='fastMiddle';curve.dispatchEvent(new Event('change'));
+  }
   const interactive=!document.querySelector('#hoverPreview').hidden;
   if(interactive){document.querySelector('#hoverPreview').click();await new Promise(r=>setTimeout(r,650))}
   const thumb=tile.querySelector('.thumb div').firstElementChild;
@@ -157,8 +171,7 @@ try {
  assert.equal(mobile.width,390);assert(mobile.top>=-1 && mobile.slider>=mobile.bottom && mobile.slider<844,JSON.stringify(mobile));
  const behavior=await evaluate(`(()=>{
   document.querySelector('#reset').click();
-  const reset=document.querySelector('#label').value==='试用 <&> comet';
-  document.querySelector('#resetFace').click();
+  const reset=document.querySelector('#label').value==='Generate' && document.querySelector('#primary').value===current.primary && document.querySelector('#curve').value==='default' && !document.querySelector('#resetFace');
   document.querySelector('#pause').click();
   const paused=document.querySelector('#sample button').getAnimations({subtree:true}).every(a=>a.playState==='paused');
   document.querySelector('#dots').click();

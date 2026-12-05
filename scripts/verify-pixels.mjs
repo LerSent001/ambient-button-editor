@@ -42,7 +42,7 @@ async function visit(path,ready) {
 async function checkRimTravel(id){
  const geometry=await evaluate(`(()=>{
   document.querySelector('[data-id="${id}"]').click();
-  document.querySelector('#reset').click();document.querySelector('#resetFace').click();
+  document.querySelector('#reset').click();
   const button=document.querySelector('#sample button'),rect=button.getBoundingClientRect();
   return [rect.x,rect.y,rect.width,rect.height,parseFloat(getComputedStyle(button).borderRadius),+document.querySelector('#fx-rim').value]
  })()`);
@@ -128,7 +128,7 @@ try {
  for(const {id,angle} of cases){
   await evaluate(`(async()=>{
    document.querySelector('[data-id="${id}"]').click();
-   document.querySelector('#reset').click();document.querySelector('#resetFace').click();
+   document.querySelector('#reset').click();
    if(${angle!==null}){
     const direction=document.querySelector('#fx-direction');
     direction.value=${angle};direction.dispatchEvent(new Event('input'));

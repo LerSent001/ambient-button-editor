@@ -111,7 +111,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
     } else {
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
-    list.push({ hover:!!interaction||id==='prism',revealOnHover:!!interaction,inside:!!interaction?.inside,colors,controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
+    list.push({ hasCurve:rules.includes('var(--lumen-curve,'),hover:!!interaction||id==='prism',revealOnHover:!!interaction,inside:!!interaction?.inside,colors,controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
       // The smoke atlas contains 96 poses. Keep at least 15 updates per second.
       maxPeriod:id==='smokepill'?96/15:20 });
   }
@@ -119,7 +119,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
   const magic = 'https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/';
   const orbit = `
 @property --$-phase { syntax:"<angle>"; inherits:true; initial-value:12deg }
-.$ { --arc:conic-gradient(from var(--$-phase),#24222e 0deg 38deg,var(--glow) 56deg,#fbffff 65deg,#fffef1 81deg,#f8e79b 86deg,#ffab62 90deg,#b54e63 94deg,#45323c 102deg,#17161f 118deg 208deg,#6c50ef 229deg,#76cfff 238deg,#defcff 244deg,#fff8e9 252deg,#493239 270deg,#24222e 310deg);border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--arc) border-box;animation:$-orbit var(--speed) linear infinite; }
+.$ { --arc:conic-gradient(from var(--$-phase),#24222e 0deg 38deg,var(--glow) 56deg,#fbffff 65deg,#fffef1 81deg,#f8e79b 86deg,#ffab62 90deg,#b54e63 94deg,#45323c 102deg,#17161f 118deg 208deg,#6c50ef 229deg,#76cfff 238deg,#defcff 244deg,#fff8e9 252deg,#493239 270deg,#24222e 310deg);border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--arc) border-box;animation:$-orbit var(--speed) var(--lumen-curve,linear) infinite; }
 .$ .sp-aura {position:absolute;inset:-1px;border-radius:inherit;filter:blur(1.6px);opacity:.76}
 .$ .sp-wide {filter:blur(5.5px);opacity:.43}
 .$ .sp-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:1.7px;box-sizing:border-box;background:var(--arc);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
@@ -140,15 +140,15 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 @keyframes $-curl{from{mask-position:0% 0}to{mask-position:101.05263158% 0}}`);
   add('silver','Silver Trace','描边光边','#eef4ff',magic+'shimmer-button.tsx','暗银轮廓上只有一小束白光绕行，内侧保留玻璃反光。',`
 @property --$-phase {syntax:"<angle>";inherits:false;initial-value:66deg}
-.$ {border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,conic-gradient(from var(--$-phase),#353c4b 0 78%,var(--glow) 94%,#353c4b 99%) border-box;box-shadow:inset 0 -4px 7px #ffffff0d;animation:$-spin var(--speed) linear infinite}
+.$ {border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,conic-gradient(from var(--$-phase),#353c4b 0 78%,var(--glow) 94%,#353c4b 99%) border-box;box-shadow:inset 0 -4px 7px #ffffff0d;animation:$-spin var(--speed) var(--lumen-curve,linear) infinite}
 @keyframes $-spin{to{--$-phase:426deg}}`);
   add('lower','Prismatic Footlight','混合光效','#85cfff',magic+'rainbow-button.tsx','复用三层背景与下沿投光，让移动色带只从底边透出。',`
-.$ {--strip:linear-gradient(90deg,var(--glow),#9385ff,#ffc986,#ffc1cb,var(--glow));border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,linear-gradient(#38383d 5%,#202126 55%,transparent) border-box,var(--strip) border-box;background-size:100% 100%,100% 100%,200% 100%;animation:$-flow var(--speed) linear infinite}
-.$::after{content:"";position:absolute;top:calc(100% - 1.5px);left:calc(var(--lumen-radius) * .35);right:calc(var(--lumen-radius) * .35);height:3px;border-radius:50% / 35%;background:var(--strip);background-size:200% 100%;filter:blur(5px);animation:$-foot var(--speed) linear infinite}
+.$ {--strip:linear-gradient(90deg,var(--glow),#9385ff,#ffc986,#ffc1cb,var(--glow));border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,linear-gradient(#38383d 5%,#202126 55%,transparent) border-box,var(--strip) border-box;background-size:100% 100%,100% 100%,200% 100%;animation:$-flow var(--speed) var(--lumen-curve,linear) infinite}
+.$::after{content:"";position:absolute;top:calc(100% - 1.5px);left:calc(var(--lumen-radius) * .35);right:calc(var(--lumen-radius) * .35);height:3px;border-radius:50% / 35%;background:var(--strip);background-size:200% 100%;filter:blur(5px);animation:$-foot var(--speed) var(--lumen-curve,linear) infinite}
 @keyframes $-flow{to{background-position:0 0,0 0,200% 0}}@keyframes $-foot{to{background-position:200% 0}}`);
   add('prism', 'Prism Orbit', '描边光边', '#ff93da', 'https://x.com/jh3yy/status/1767746216203333857', '多色光点沿封闭边缘旋转，中央保留暗色以衬托光边。', `
 @property --$-angle { syntax:"<angle>"; initial-value:0deg; inherits:true; }
-.$ { --orbit-colors:conic-gradient(from var(--$-angle),#7b7cff,#8af4ff,#e4ffac,#ffba76,var(--glow),#7b7cff); border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--orbit-colors) border-box; box-shadow:-4px 0 14px #7066ff4a,4px 0 14px #ff639a35; animation:$-orbit var(--speed) linear infinite; }
+.$ { --orbit-colors:conic-gradient(from var(--$-angle),#7b7cff,#8af4ff,#e4ffac,#ffba76,var(--glow),#7b7cff); border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--orbit-colors) border-box; box-shadow:-4px 0 14px #7066ff4a,4px 0 14px #ff639a35; animation:$-orbit var(--speed) var(--lumen-curve,linear) infinite; }
 .$ .prism-aura {position:absolute;inset:-2px;border-radius:inherit;filter:blur(3px);opacity:0;transition:opacity .28s ease-out}
 .$ .prism-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:var(--orbit-colors);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 @media(hover:hover){BUTTON:hover .prism-aura {opacity:.82}}
@@ -160,12 +160,12 @@ BUTTON:is(:active,:focus-visible,[data-hover-preview]) .prism-aura {opacity:.82}
     '来自 DeepSeek Harness 语音输入插件的转写状态。底部内光每 1.7 秒呼吸一次，细蓝紫弧以独立的 4.4 秒周期绕行。',`
 .$ {overflow:hidden;border:0;box-shadow:inset 0 0 12px color-mix(in srgb,var(--glow) 12%,transparent);background:radial-gradient(140% 120% at 50% 100%,color-mix(in srgb,var(--glow) 10%,transparent),transparent 68%),var(--lumen-base);animation:$-breath var(--speed) ease-in-out infinite}
 .$ .lumen-surface {box-sizing:border-box;position:absolute;inset:0;border-radius:inherit;padding:1.5px;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
-.$ .lumen-surface::before {content:"";position:absolute;inset:-150%;background:conic-gradient(from 0deg,transparent 0 55%,color-mix(in srgb,var(--glow) 95%,transparent) 70%,#be78fff2 82%,transparent 96%);animation:$-spin calc(var(--speed) * 44 / 17) linear infinite}
+.$ .lumen-surface::before {content:"";position:absolute;inset:-150%;background:conic-gradient(from 0deg,transparent 0 55%,color-mix(in srgb,var(--glow) 95%,transparent) 70%,#be78fff2 82%,transparent 96%);animation:$-spin calc(var(--speed) * 44 / 17) var(--lumen-curve,linear) infinite}
 @keyframes $-spin {to{transform:rotate(360deg)}}
 @keyframes $-breath {0%,100%{box-shadow:inset 0 0 12px color-mix(in srgb,var(--glow) 12%,transparent)}50%{box-shadow:inset 0 0 30px color-mix(in srgb,var(--glow) 34%,transparent)}}`);
   add('comet','Comet Rail','描边光边','#78eeff','https://codefronts.com/components/css-glowing-border-buttons/pure-css-animated-border-trace-button/','青白彗尾依次掠过四条边，尾端渐隐。',`
 @property --$-angle { syntax:"<angle>"; initial-value:35deg; inherits:false; }
-.$ { border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,conic-gradient(from var(--$-angle),#33505c 62%,var(--glow) 89%,white 92%,#33505c 94%) border-box; animation:$-track 2.3s linear infinite; }
+.$ { border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,conic-gradient(from var(--$-angle),#33505c 62%,var(--glow) 89%,white 92%,#33505c 94%) border-box; animation:$-track 2.3s var(--lumen-curve,linear) infinite; }
 @keyframes $-track { to { --$-angle:395deg; } }`);
   return list;
 })();

@@ -10,6 +10,14 @@ const fields=[
  ['glow','外部光晕',0,24,1,'px'],
  ['size','文字大小',12,28,1,'px']
 ];
+const curves={
+ default:['默认',null],
+ fastStart:['先快后慢','cubic-bezier(.2,.5,.58,.9)'],
+ slowStart:['先慢后快','cubic-bezier(.42,.1,.8,.5)'],
+ fastMiddle:['两边慢中间快','cubic-bezier(.48,.1,.52,.9)'],
+ slowMiddle:['两边快中间慢','cubic-bezier(.16,.52,.84,.48)']
+};
+for(const [key,[title]] of Object.entries(curves))$('#curve').add(new Option(title,key));
 const storageKey = 'lumen.button-drafts.v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
@@ -39,6 +47,7 @@ for (const effect of effects) {
  const draft=saved.drafts?.[effect.id];
  if (!draft || typeof draft !== 'object') continue;
  const value=defaults(effect);
+ if(effect.hasCurve && Object.hasOwn(curves,draft.curve))value.curve=draft.curve;
  for(const key of ['primary','secondary'])if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
  for(const [key,,min,max] of fields)if(key in value && Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,key==='speed'?effect.maxPeriod:max);
  for(const {key,min,max} of effect.controls)if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
@@ -53,7 +62,8 @@ for(const cat of ['全部类型',...new Set(effects.map(e=>e.category))])$('#cat
 for(const [key,title,min,max,step,unit] of fields){
  const row=document.createElement('div');
  row.innerHTML='<div class="rangehead"><label for="'+key+'">'+title+'</label><output></output></div><input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">';
- $(key in shared?'#faceSliders':'#sliders').append(row);
+ if(key==='speed')$('#curveRow').before(row);
+ else $(key in shared?'#faceSliders':'#sliders').append(row);
  row.lastChild.oninput=()=>{
   const value=row.lastChild.valueAsNumber;
   row.querySelector('output').textContent=value+unit;
@@ -62,7 +72,7 @@ for(const [key,title,min,max,step,unit] of fields){
  };
 }
 function defaults(e){
- return {colors:{},...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
+ return {curve:'default',colors:{},...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
 }
 function applyFace(button){
  button.querySelector('.lumen-label').textContent=shared.label;
@@ -76,6 +86,9 @@ function paint(button,e,values){
  button.style.setProperty('--lumen-primary',values.primary);
  button.style.setProperty('--lumen-secondary',values.secondary);
  button.style.setProperty('--lumen-speed',values.speed+'s');
+ const easing=e.hasCurve && curves[values.curve][1];
+ if(easing)button.style.setProperty('--lumen-curve',easing);
+ else button.style.removeProperty('--lumen-curve');
  if(e.revealOnHover && !e.inside)button.style.setProperty('--lumen-extra-glow',values.glow+'px');
  for(const {key} of e.colors){
   if(values.colors[key])button.style.setProperty('--lumen-'+key,values.colors[key]);
@@ -132,46 +145,23 @@ function update(){
   face.toggleAttribute('data-motion-preview',manualPlay && tile.dataset.id===current.id);
   if(tile.dataset.id===current.id){paint(face,current,settings);face.parentElement.style.filter=outerGlow()}else applyFace(face);
  }
- for(const key of ['primary','secondary','base','text','focus'])$('#'+key).nextElementSibling.textContent=owner(key)[key].toUpperCase();
+ for(const key of ['primary','secondary','base','text'])$('#'+key).nextElementSibling.textContent=owner(key)[key].toUpperCase();
  for(const input of $('#palette').querySelectorAll('input')){
   const entry=current.colors.find(c=>c.key===input.dataset.paint);
-  const value=paletteValue(entry);
+  const value=settings.colors[entry.key] || (entry.follow ? settings[entry.follow] : entry.initial);
   if(input.value!==value)input.value=value;
-  if(!entry.sample)input.nextElementSibling.textContent=value.toUpperCase();
+  input.nextElementSibling.textContent=value.toUpperCase();
  }
-}
-function paletteValue(entry){
- const override=settings.colors[entry.key];
- if(override)return override;
- if(!entry.follow)return entry.initial;
- if(!entry.sample)return settings[entry.follow];
- // Match the relative-RGB tint in the exported material until a stop is edited.
- const bytes=hex=>hex.slice(1).match(/../g).map(v=>parseInt(v,16));
- const anchor=bytes(current[entry.follow]), tint=bytes(settings[entry.follow]);
- return '#'+bytes(entry.initial).map((n,i)=>clamp(Math.round(n+(tint[i]-anchor[i])*.62),0,255).toString(16).padStart(2,'0')).join('');
 }
 function paletteControls(){
  const panel=$('#palette');panel.replaceChildren();
- const chips=document.createElement('div');chips.className='chips';
- const heading=document.createElement('div');heading.className='palette-heading';
- heading.innerHTML='<span>反光色标</span><output></output>';
  for(const entry of current.colors){
+  if(entry.sample)continue;
   const input=document.createElement('input');input.type='color';input.dataset.paint=entry.key;
-  const title=entry.title||('反光色标 '+entry.initial.toUpperCase());input.setAttribute('aria-label',title);input.title=title;
-  if(entry.sample){
-   chips.append(input);
-   const show=()=>{heading.lastChild.textContent=input.value.toUpperCase()};
-   input.onfocus=show;input.onpointerenter=show;
-  }else{
-   const label=document.createElement('label');label.className='color';label.append(title,input,document.createElement('output'));panel.append(label);
-  }
-  input.oninput=()=>{
-   settings.colors[entry.key]=input.value;
-   if(entry.sample)heading.lastChild.textContent=input.value.toUpperCase();
-   update();
-  };
+  const label=document.createElement('label');label.className='color';
+  label.append(entry.title,input,document.createElement('output'));panel.append(label);
+  input.oninput=()=>{settings.colors[entry.key]=input.value;update()};
  }
- if(chips.childElementCount)panel.append(heading,chips);
 }
 function specialControls(){
  document.querySelectorAll('.special-field').forEach(el=>el.remove());
@@ -185,7 +175,7 @@ function specialControls(){
   $('#sliders').append(row);
  }
 }
-function controls(){paletteControls();$('#glow').parentElement.hidden=!!current.inside;$('#hoverPreview').hidden=!current.hover;$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base','text','focus'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
+function controls(){paletteControls();$('#curveRow').hidden=!current.hasCurve;$('#curve').value=settings.curve;$('#glow').parentElement.hidden=!!current.inside;$('#hoverPreview').hidden=!current.hover;$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base','text'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
 function syncThumbnail(){
  const live=$('#sample button').getAnimations({subtree:true}).filter(a=>a.animationName);
  const thumb=$('.tile[aria-pressed=true] .thumb div')?.firstElementChild;
@@ -201,9 +191,13 @@ $('#hoverPreview').onclick=()=>{
  $('#hoverPreview').setAttribute('aria-pressed',String(on));
  $('#sample button').toggleAttribute('data-hover-preview',on);
 };
-for(const k of ['label','primary','secondary','base','text','focus'])$('#'+k).oninput=e=>{owner(k)[k]=e.target.value;update()};
-$('#reset').onclick=()=>{settings=cache[current.id]=defaults(current);controls()};
-$('#resetFace').onclick=()=>{Object.assign(shared,sharedDefaults);controls()};
+for(const k of ['label','primary','secondary','base','text'])$('#'+k).oninput=e=>{owner(k)[k]=e.target.value;update()};
+$('#curve').onchange=()=>{settings.curve=$('#curve').value;update()};
+$('#reset').onclick=()=>{
+ Object.assign(shared,sharedDefaults);
+ settings=cache[current.id]=defaults(current);
+ controls();
+};
 function magnify(n){zoom=Math.max(50,Math.min(200,zoom+n));$('#scale').textContent=zoom+'%';$('#sample').style.setProperty('--zoom',zoom/100)}
 $('#minus').onclick=()=>magnify(-25);$('#plus').onclick=()=>magnify(25);
 function playback(){

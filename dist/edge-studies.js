@@ -210,7 +210,7 @@ ${registers}
  --travel:calc(var(--loop) * (var(--advance) + tan(atan2(var(--lumen-direction,0deg),1turn))) + var(--h) / 2);
  grid-template:var(--bend) 1fr var(--bend) / var(--bend) 1fr var(--bend);
  grid-template-areas:"tl top tr" "left . right" "bl bottom br";direction:ltr;
- animation:$-clockwise var(--speed) linear infinite}
+ animation:$-clockwise var(--speed) var(--lumen-curve,linear) infinite}
 .$ .ls-track>b {display:block;--colors:${stops.join(',')};--from:calc(var(--travel) - var(--start));--span:var(--loop);background:repeating-linear-gradient(var(--bearing),var(--colors))}
 .$ .ls-track>:is(.ls-tr,.ls-br,.ls-bl,.ls-tl) {--from:calc(90deg * tan(atan2(var(--travel) - var(--start),var(--arc))));--span:calc(90deg * tan(atan2(var(--loop),var(--arc))));background:repeating-conic-gradient(from var(--bearing) at var(--pivot),var(--colors))}
 .$ .ls-top {grid-area:top;--start:0px;--bearing:90deg}
@@ -251,7 +251,7 @@ ${metalEdge}`;
 `;
   const shield=field+`
 @property --$-phase {syntax:"<angle>";inherits:true;initial-value:0deg}
-.$ .ls-zone {animation:$-tide var(--speed) linear infinite}
+.$ .ls-zone {animation:$-tide var(--speed) var(--lumen-curve,linear) infinite}
 .$ .ls-fluid {--t:var(--$-phase);--drift:calc(.245 * sin(var(--t)) + .045 * sin(2 * var(--t) + 35deg));
  --shift:calc(var(--along) * var(--drift));transform:translate(-50%,-50%) rotate(var(--tangent));
  width:calc(var(--along) * .98);height:calc(var(--lumen-depth,65%) * 1.75);
@@ -266,7 +266,7 @@ ${metalEdge}`;
 @property --$-phase {syntax:"<angle>";inherits:true;initial-value:0deg}
 .$ .ls-axis {--t:var(--$-phase);--surge:calc(pow((1 + cos(var(--t) - 148deg)) / 2,12) + .78 * pow((1 + cos(var(--t) - 293deg)) / 2,18));
  --near:calc(.13 + .87 * pow((1 + cos(var(--t) + 8deg)) / 2,5));
- animation:$-dive var(--speed) linear infinite;mask-image:linear-gradient(transparent,#000 32%,#000),linear-gradient(90deg,transparent,#000 12% 88%,transparent);mask-composite:intersect}
+ animation:$-dive var(--speed) var(--lumen-curve,linear) infinite;mask-image:linear-gradient(transparent,#000 32%,#000),linear-gradient(90deg,transparent,#000 12% 88%,transparent);mask-composite:intersect}
 .$ .ls-kraken-volume,.$ .ls-far,.$ .ls-bokeh {position:absolute;inset:0}
 .$ .ls-kraken-volume {filter:blur(1px);background:radial-gradient(ellipse 65% 110% at 64% 93%,#284cbcb3,transparent 95%);background-repeat:no-repeat}
 .$ .ls-kraken-volume::before,.$ .ls-kraken-volume::after {content:"";position:absolute;inset:-4% -28%;background-repeat:no-repeat}
@@ -284,7 +284,7 @@ ${metalEdge}`;
 `;
   const dust = field+`
 .$ .ls-axis::before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse 54% 49% at 50% 110%,color-mix(in srgb,var(--glow) 47%,transparent),transparent 98%)}
-.$ .ls-mote {--on:clamp(0,var(--lumen-count,28) - var(--n),1);display:block;position:absolute;left:var(--x);top:100%;width:var(--diam);height:var(--diam);border-radius:50%;background:var(--glow);box-shadow:0 0 3px var(--glow);animation:$-ascend var(--speed) linear calc(var(--delay)*var(--speed)) infinite}
+.$ .ls-mote {--on:clamp(0,var(--lumen-count,28) - var(--n),1);display:block;position:absolute;left:var(--x);top:100%;width:var(--diam);height:var(--diam);border-radius:50%;background:var(--glow);box-shadow:0 0 3px var(--glow);animation:$-ascend var(--speed) var(--lumen-curve,linear) calc(var(--delay)*var(--speed)) infinite}
 .$ .ls-mote:nth-child(3n) {background:var(--lumen-secondary);box-shadow:0 0 2px var(--lumen-secondary)}
 @keyframes $-ascend {0%{opacity:0;transform:translate(0,1px) scale(.55)}16%{opacity:var(--on)}48%{opacity:calc(var(--on)*.85);transform:translate(calc(var(--drift)*.36),calc(var(--rise)*-.49)) scale(1)}100%{opacity:0;transform:translate(var(--drift),calc(-1*var(--rise))) scale(.32)}}
 `;
