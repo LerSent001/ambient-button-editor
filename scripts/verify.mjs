@@ -74,14 +74,30 @@ async function checkEffects() {
     curve.querySelector('input[value='+key+']').click();
     const easing=original.style.getPropertyValue('--lumen-curve');
     assert(key==='default'?!easing:!!easing,name+' missing curve '+key);
-    assert(tile.querySelector('.thumb div').firstElementChild.style.getPropertyValue('--lumen-curve')===easing,name+' preview curve');
+    assert(!tile.querySelector('.thumb div').firstElementChild.style.getPropertyValue('--lumen-curve'),name+' draft curve leaked into thumbnail');
    }
    curve.querySelector('input[value=fastMiddle]').click();
   }
   const interactive=!document.querySelector('#hoverPreview').hidden;
   if(interactive){document.querySelector('#hoverPreview').click();await new Promise(r=>setTimeout(r,650))}
   const thumb=tile.querySelector('.thumb div').firstElementChild;
-  assert(thumb.getAnimations({subtree:true}).every(a=>a.playState==='running'),name+' selected thumbnail frozen');
+  assert(thumb.getAnimations({subtree:true}).every(a=>a.playState==='paused'),name+' thumbnail must remain at its initial phase');
+  const initialTiles=document.querySelector('#presets').innerHTML;
+  const advanced=document.querySelector('#moreColors');
+  assert(!advanced.open && advanced.hidden===!advanced.querySelector('input'),name+' color disclosure');
+  if(!advanced.hidden){
+   advanced.querySelector('summary').click();
+   assert(advanced.open && advanced.querySelector('input').getBoundingClientRect().width===41,name+' expanded swatch width');
+   advanced.querySelector('summary').click();
+  }
+  input('size','28');
+  for(const text of ['Generate','继续','W'.repeat(60),'界'.repeat(60)]){
+   input('label',text);
+   const button=document.querySelector('#sample button'),label=button.querySelector('.lumen-label');
+   assert(button.offsetHeight===48 && button.offsetWidth===164 && label.textContent===text,name+' label changed button size');
+   if(text.length<10)assert(label.clientWidth>=label.scrollWidth,name+' clipped normal label at 28px');
+   else assert(label.scrollWidth>label.clientWidth && label.title===text,name+' long label fallback');
+  }
   const speed=document.querySelector('#speed');
   const main=document.querySelector('#sample button');
   const animations=main.getAnimations({subtree:true}).filter(a=>a.animationName);
@@ -166,6 +182,7 @@ async function checkEffects() {
    assert(live.style.getPropertyValue(property)==='#07ed91',name+' colour preview '+property);
    assert(code().includes(property+': #07ed91'),name+' colour export '+property);
   }
+  assert(document.querySelector('#presets').innerHTML===initialTiles,name+' editing modified the preset library');
   frame.remove();names.push(name);
  }
  return names;

@@ -57,14 +57,14 @@ const effects = (() => {
   --speed: var(--lumen-speed);
   all:unset; text-transform:none; text-align:center; white-space:normal; appearance: none; position: relative; isolation: isolate;
   box-sizing: border-box; display: inline-flex; align-items: center;
-  justify-content:center; width:164px; max-width:100%; min-height:48px;
-  overflow-wrap:anywhere; padding:10px 16px; border:0; border-radius:var(--lumen-radius);
+  justify-content:center; width:164px; max-width:100%; height:48px;
+  padding:0 12px; border:0; border-radius:var(--lumen-radius);
   background:var(--lumen-base); color:var(--lumen-text,#f5f5f8); font:600 15px/1.25 system-ui,sans-serif;
   letter-spacing:0;cursor:pointer;
 }
 .$ .lumen-light {box-sizing:border-box;position:absolute;inset:0;display:block;border-radius:inherit;pointer-events:none;isolation:isolate;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lumen-outline,#ffffff) 12.55%,transparent)}
 .$ .lumen-light::before,.$ .lumen-light::after {box-sizing:border-box;pointer-events:none}
-.$ .lumen-label {position:relative;z-index:2;font:inherit;color:inherit;text-transform:none}
+.$ .lumen-label {position:relative;z-index:2;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit;color:inherit;text-transform:none}
 .$:focus-visible {outline:2px solid var(--lumen-focus,#ffffff);outline-offset:4px}
 ${rules.trim().replaceAll('.$', '.$ .lumen-light').replaceAll('BUTTON', '.$')}
 ${interaction?.inside ? '.$:focus-visible{outline-offset:-3px}' : interaction ? '.$ .hs-reveal{filter:drop-shadow(0 0 var(--lumen-extra-glow,0px) color-mix(in srgb,var(--lumen-halo,var(--glow)) 60%,transparent))}' : ''}

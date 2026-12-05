@@ -82,15 +82,13 @@ for(const [key,title,min,max,step,unit] of fields){
 function defaults(e){
  return {curve:'default',colors:{},...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
 }
-function applyFace(button){
- button.querySelector('.lumen-label').textContent=shared.label;
- button.style.setProperty('--lumen-radius',shared.radius+'px');
- button.style.setProperty('--lumen-base',shared.base);
- for(const key of ['text','focus'])button.style.setProperty('--lumen-'+key,shared[key]);
- button.style.fontSize=shared.size+'px';
-}
-function paint(button,e,values){
- applyFace(button);
+function paint(button,e,values,face=shared){
+ const label=button.querySelector('.lumen-label');
+ label.textContent=face.label;
+ label.title=face.label;
+ button.style.setProperty('--lumen-radius',face.radius+'px');
+ for(const key of ['base','text','focus'])button.style.setProperty('--lumen-'+key,face[key]);
+ button.style.fontSize=face.size+'px';
  button.style.setProperty('--lumen-primary',values.primary);
  button.style.setProperty('--lumen-secondary',values.secondary);
  button.style.setProperty('--lumen-speed',values.speed+'s');
@@ -108,13 +106,10 @@ function changePeriod(next){
  const previous=settings.speed;
  if(previous===next || !Number.isFinite(next))return;
  const button=$('#sample button');
- const thumb=document.querySelector('.tile[aria-pressed=true] .thumb div')?.firstElementChild;
- const animations=[...button.getAnimations({subtree:true}),...(thumb?.getAnimations({subtree:true})??[])];
- const loops=animations.filter(a=>typeof a.animationName==='string');
+ const loops=button.getAnimations({subtree:true}).filter(a=>typeof a.animationName==='string');
  const times=loops.map(animation=>animation.currentTime);
  settings.speed=next;
  button.style.setProperty('--lumen-speed',next+'s');
- thumb?.style.setProperty('--lumen-speed',next+'s');
  // CSS duration edits reinterpret elapsed time from the start. Preserve each
  // layer's phase, including animations with a negative delay proportional to speed.
  getComputedStyle(button).getPropertyValue('--lumen-speed');
@@ -148,28 +143,22 @@ function update(){
  }
  sample.querySelector('button').toggleAttribute('data-motion-preview',manualPlay);
  sample.querySelector('button').toggleAttribute('data-hover-preview',current.hover && $('#hoverPreview').getAttribute('aria-pressed')==='true');
- for(const tile of document.querySelectorAll('.tile')){
-  const face=tile.querySelector('.thumb div').firstElementChild;
-  face.toggleAttribute('data-motion-preview',manualPlay && tile.dataset.id===current.id);
-  if(tile.dataset.id===current.id){paint(face,current,settings);face.parentElement.style.filter=outerGlow()}else applyFace(face);
- }
- for(const key of ['primary','secondary','base','text'])$('#'+key).nextElementSibling.textContent=owner(key)[key].toUpperCase();
  for(const input of $('#palette').querySelectorAll('input')){
   const entry=current.colors.find(c=>c.key===input.dataset.paint);
   const value=settings.colors[entry.key] || (entry.follow ? settings[entry.follow] : entry.initial);
   if(input.value!==value)input.value=value;
-  input.nextElementSibling.textContent=value.toUpperCase();
  }
 }
 function paletteControls(){
  const panel=$('#palette');panel.replaceChildren();
  for(const entry of current.colors){
-  if(entry.sample)continue;
+  if(entry.sample || (entry.key==='halo' && current.inside))continue;
   const input=document.createElement('input');input.type='color';input.dataset.paint=entry.key;
   const label=document.createElement('label');label.className='color';
-  label.append(t(entry.title),input,document.createElement('output'));panel.append(label);
+  label.append(t(entry.title),input);panel.append(label);
   input.oninput=()=>{settings.colors[entry.key]=input.value;update()};
  }
+ $('#moreColors').hidden=!panel.childElementCount;
 }
 function specialControls(){
  document.querySelectorAll('.special-field').forEach(el=>el.remove());
@@ -184,15 +173,33 @@ function specialControls(){
  }
 }
 function controls(){paletteControls();$('#curveRow').hidden=!current.hasCurve;$('#curve input[value="'+settings.curve+'"]').checked=true;$('#glow').parentElement.hidden=!!current.inside;$('#hoverPreview').hidden=!current.hover;$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base','text'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
-function syncThumbnail(){
- const live=$('#sample button').getAnimations({subtree:true}).filter(a=>a.animationName);
- const thumb=$('.tile[aria-pressed=true] .thumb div')?.firstElementChild;
- thumb?.getAnimations({subtree:true}).filter(a=>a.animationName).forEach((a,i)=>{
-  if(live[i]?.animationName===a.animationName && live[i].currentTime!==null)a.currentTime=live[i].currentTime;
- });
+function select(e){
+ if(current!==e){
+  $('#hoverPreview').setAttribute('aria-pressed','false');
+  $('#moreColors').open=false;
+ }
+ tip($('#hoverPreview'),$('#hoverPreview').getAttribute('aria-pressed')==='true'?'结束悬停预览':'预览悬停');
+ current=e;
+ settings=cache[e.id]??=defaults(e);
+ for(const tile of document.querySelectorAll('.tile'))tile.setAttribute('aria-pressed',tile.dataset.id===e.id);
+ controls();
 }
-function select(e){if(current!==e)$('#hoverPreview').setAttribute('aria-pressed','false');tip($('#hoverPreview'),$('#hoverPreview').getAttribute('aria-pressed')==='true'?'结束悬停预览':'预览悬停');current=e;settings=cache[e.id]??=defaults(e);document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls();syncThumbnail()}
-function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=language==='zh'?list.length+' 款':String(list.length);$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');const values=cache[e.id]||defaults(e);paint(thumb.firstElementChild,e,values);thumb.style.filter=outerGlow(e,values);thumb.firstElementChild.toggleAttribute('data-hover-preview',e.hover);thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
+function tiles(){
+ const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);
+ const grid=$('#presets');grid.replaceChildren();
+ for(const e of list){
+  const tile=document.createElement('button');
+  tile.className='tile';tile.dataset.id=e.id;tile.setAttribute('aria-label',e.name);
+  tile.innerHTML='<span class="thumb" aria-hidden="true"><div></div></span><span class="tit"></span>';
+  const thumb=tile.querySelector('.thumb div');
+  thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');
+  paint(thumb.firstElementChild,e,defaults(e),sharedDefaults);
+  thumb.firstElementChild.toggleAttribute('data-hover-preview',e.hover);
+  tile.lastChild.textContent=e.name;tile.onclick=()=>select(e);
+  grid.append(tile);
+ }
+ select(list.includes(current)?current:list[0]);
+}
 $('#category').onchange=tiles;
 $('#hoverPreview').onclick=()=>{
  const on=$('#hoverPreview').getAttribute('aria-pressed')!=='true';
@@ -218,9 +225,7 @@ function magnify(step){
 new ResizeObserver(()=>magnify(0)).observe($('.canvas'));
 $('#minus').onclick=()=>magnify(-25);$('#plus').onclick=()=>magnify(25);
 function playback(){
- document.body.classList.toggle('preview-paused',paused);
  $('#sample').classList.toggle('paused',paused);
- $('.tile[aria-pressed=true] .thumb div')?.firstElementChild.toggleAttribute('data-motion-preview',manualPlay);
  $('#sample button')?.toggleAttribute('data-motion-preview',manualPlay);
  icon($('#pause'),paused?'play':'pause');tip($('#pause'),paused?'播放':'暂停');
 }
@@ -250,7 +255,6 @@ for(const button of document.querySelectorAll('[data-lang]'))button.onclick=()=>
  language=button.dataset.lang;try{localStorage.setItem('lumen.language',language)}catch{}
  localize();
  for(const opt of $('#category').options)opt.textContent=t(opt.value);
- $('#num').textContent=$('#presets').childElementCount+(language==='zh'?' 款':'');
  controls();playback();
 };
 localize();current=effects.find(e=>e.id===requested);tiles();magnify(0);
