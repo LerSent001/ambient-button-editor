@@ -9,6 +9,29 @@ const effects = (() => {
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
   const list = [];
+  // Only paints become controls. Mask values encode coverage, and the smoke
+  // atlas encodes opacity. Recolouring either would change the geometry.
+  const paintNames={
+    'fff9fa':'亮核','ffffff':'白色反光','fff3f7':'边缘高光','fff6f7':'上沿亮斑',
+    '284cbc':'深层散射','747785':'玻璃边缘','d8e0ff':'玻璃内光','8aa8ff':'烟光外晕',
+    '9385ff':'紫色光带','ffc1cb':'粉色光带','38383d':'上段轮廓','202126':'下段轮廓',
+    '7b7cff':'蓝紫光带','e4ffac':'黄绿光带','ffba76':'橙色光带','7066ff':'左侧光晕','ff639a':'右侧光晕',
+    '24222e':'暗面','fbffff':'冷白亮核','fffef1':'暖白亮核','f8e79b':'金色折射','b54e63':'红色折射',
+    '45323c':'暖暗面','17161f':'冷暗面','6c50ef':'紫色折射','76cfff':'蓝色折射','defcff':'冰蓝亮部',
+    'fff8e9':'暖白亮部','493239':'反射暗部'
+  };
+  function exposePaints(rules,colors){
+    const tokens=/url\([^)]*\)|(?:-webkit-)?mask(?:-image)?\s*:[^;}]*|#[a-f\d]{3,8}\b|\bwhite\b/gi;
+    return rules.replace(tokens,token=>{
+      if(token[0]!=='#' && token!=='white')return token;
+      let hex=token==='white'?'ffffff':token.slice(1).toLowerCase();
+      if(hex.length<5)hex=[...hex].map(c=>c+c).join('');
+      const rgb=hex.slice(0,6), key='paint-'+rgb;
+      if(!colors.some(c=>c.key===key))colors.push({key,initial:'#'+rgb,title:paintNames[rgb]||'反光色'});
+      const variable='var(--lumen-'+key+',#'+rgb+')';
+      return hex.length===6 ? variable : 'color-mix(in srgb,'+variable+' '+(parseInt(hex.slice(6),16)*100/255).toFixed(4)+'%,transparent)';
+    });
+  }
   function add(id, name, category, color, source, description, rules, interaction) {
     const cls = 'lumen-' + id;
     const [secondary, speed] = interaction ? [interaction.secondary,interaction.speed] : presets[id];
@@ -18,6 +41,11 @@ const effects = (() => {
       ? `color-mix(in srgb,var(--lumen-secondary) ${Math.round(parseInt(alpha,16) / 255 * 100)}%,transparent)`
       : 'var(--lumen-secondary)');
     rules = rules.replaceAll(` ${speed}s `, ' var(--lumen-speed) ');
+    const colors=edgeStudies.samples(id);
+    rules=exposePaints(rules,colors);
+    const baseRim=!/\.\$\s*\{[^}]*box-shadow\s*:/.test(rules);
+    if(baseRim)colors.push({key:'outline',initial:'#ffffff',title:'基础边线'});
+    colors.push({key:'halo',initial:color,title:'外晕色',follow:'primary'});
     let css = `
 .$ {
   --lumen-primary: ${color};
@@ -31,15 +59,15 @@ const effects = (() => {
   box-sizing: border-box; display: inline-flex; align-items: center;
   justify-content:center; width:164px; max-width:100%; min-height:48px;
   overflow-wrap:anywhere; padding:10px 16px; border:0; border-radius:var(--lumen-radius);
-  background:var(--lumen-base); color:#f5f5f8; font:600 15px/1.25 system-ui,sans-serif;
+  background:var(--lumen-base); color:var(--lumen-text,#f5f5f8); font:600 15px/1.25 system-ui,sans-serif;
   letter-spacing:0;cursor:pointer;
 }
-.$ .lumen-light {box-sizing:border-box;position:absolute;inset:0;display:block;border-radius:inherit;pointer-events:none;isolation:isolate;box-shadow:inset 0 0 0 1px #ffffff20}
+.$ .lumen-light {box-sizing:border-box;position:absolute;inset:0;display:block;border-radius:inherit;pointer-events:none;isolation:isolate;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lumen-outline,#ffffff) 12.55%,transparent)}
 .$ .lumen-light::before,.$ .lumen-light::after {box-sizing:border-box;pointer-events:none}
 .$ .lumen-label {position:relative;z-index:2;font:inherit;color:inherit;text-transform:none}
-.$:focus-visible {outline:2px solid white;outline-offset:4px}
+.$:focus-visible {outline:2px solid var(--lumen-focus,#ffffff);outline-offset:4px}
 ${rules.trim().replaceAll('.$', '.$ .lumen-light').replaceAll('BUTTON', '.$')}
-${interaction?.inside ? '.$:focus-visible{outline-offset:-3px}' : interaction ? '.$ .hs-reveal{filter:drop-shadow(0 0 var(--lumen-extra-glow,0px) color-mix(in srgb,var(--glow) 60%,transparent))}' : ''}
+${interaction?.inside ? '.$:focus-visible{outline-offset:-3px}' : interaction ? '.$ .hs-reveal{filter:drop-shadow(0 0 var(--lumen-extra-glow,0px) color-mix(in srgb,var(--lumen-halo,var(--glow)) 60%,transparent))}' : ''}
 ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media(hover:hover){.$:hover{--lit:1;--running:running}}\n@media(hover:none){.$:is(:focus,:hover){--lit:1;--running:running}}\n.$:is(:active,:focus-visible,[data-hover-preview]){--lit:1;--running:running}' : ''}
 @media (prefers-reduced-motion: reduce) {
   .$:not([data-motion-preview]), .$:not([data-motion-preview]) *, .$:not([data-motion-preview]) *::after, .$:not([data-motion-preview]) *::before { animation: none !important; transition: none !important; }
@@ -65,7 +93,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
         control('rim','反光环宽度',.5,4,id==='prismhome'?2.5:1.5,'px','@ .ls-optics {padding:VALUE}');
       }else{
         const depth=id==='krakenscatter'?84:id==='risingmotes'?64:65;
-        control('depth',id==='risingmotes'?'粒子上升高度':'光区高度',18,id==='krakenscatter'?100:78,depth,'%','@ .ls-axis {height:VALUE}');
+        control('depth',id==='risingmotes'?'粒子上升高度':'光区高度',18,id==='krakenscatter'?100:78,depth,'%',id==='shieldbloom'?'':'@ .ls-axis {height:VALUE}');
         if(id==='krakenscatter'){
           control('haze','散射光强度',10,100,100,'%','@ .ls-kraken-volume {opacity:VALUE}');
           control('bokeh','前景散景亮度',10,100,100,'%','@ .ls-bokeh {opacity:VALUE}');
@@ -83,7 +111,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
     } else {
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
-    list.push({ hover:!!interaction||id==='prism',revealOnHover:!!interaction,inside:!!interaction?.inside,controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
+    list.push({ hover:!!interaction||id==='prism',revealOnHover:!!interaction,inside:!!interaction?.inside,colors,controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
       // The smoke atlas contains 96 poses. Keep at least 15 updates per second.
       maxPeriod:id==='smokepill'?96/15:20 });
   }
@@ -130,7 +158,7 @@ BUTTON:is(:active,:focus-visible,[data-hover-preview]) .prism-aura {opacity:.82}
   add('dictation','Transcription Glow','混合光效','#6096ff',
     'https://github.com/saul-dsh/dsh-siri-voice/blob/e1b5bc1aaef3c43f8d02a7220caac6356c760419/client.js',
     '来自 DeepSeek Harness 语音输入插件的转写状态。底部内光每 1.7 秒呼吸一次，细蓝紫弧以独立的 4.4 秒周期绕行。',`
-.$ {overflow:hidden;border:0;background:radial-gradient(140% 120% at 50% 100%,color-mix(in srgb,var(--glow) 10%,transparent),transparent 68%),var(--lumen-base);animation:$-breath var(--speed) ease-in-out infinite}
+.$ {overflow:hidden;border:0;box-shadow:inset 0 0 12px color-mix(in srgb,var(--glow) 12%,transparent);background:radial-gradient(140% 120% at 50% 100%,color-mix(in srgb,var(--glow) 10%,transparent),transparent 68%),var(--lumen-base);animation:$-breath var(--speed) ease-in-out infinite}
 .$ .lumen-surface {box-sizing:border-box;position:absolute;inset:0;border-radius:inherit;padding:1.5px;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
 .$ .lumen-surface::before {content:"";position:absolute;inset:-150%;background:conic-gradient(from 0deg,transparent 0 55%,color-mix(in srgb,var(--glow) 95%,transparent) 70%,#be78fff2 82%,transparent 96%);animation:$-spin calc(var(--speed) * 44 / 17) linear infinite}
 @keyframes $-spin {to{transform:rotate(360deg)}}

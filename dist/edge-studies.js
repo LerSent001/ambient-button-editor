@@ -41,15 +41,14 @@ const edgeStudies = (() => {
       const edges=['top','tr','right','br','bottom','bl','left','tl'];
       return '<i class="ls-optics"><i class="ls-track">'+edges.map(edge=>'<b class="ls-'+edge+'"></b>').join('')+'</i></i>';
     }
+    if(id==='shieldbloom')return '<i class="ls-zone"><b class="ls-fluid ls-wash"></b><b class="ls-fluid ls-wake"></b><b class="ls-fluid ls-core"></b></i>';
     const layers = id==='krakenscatter'
       ? '<b class="ls-kraken-volume"></b><b class="ls-far">'+bubbleCloud(64,378,false)+'</b><b class="ls-bokeh">'+bubbleCloud(14,835,true)+'</b>'
-      : id==='risingmotes' ? motes() : '<b class="ls-fluid"></b>';
+      : motes();
     return '<i class="ls-zone" aria-hidden="true"><b class="ls-axis">'+layers+'</b></i>';
   }
-  // Original angular RGB samples from the two reference clips (ecd53f3, resting phase).
-  // Each row uses the original 72 RGB stops. The second exposure uses the brightest
-  // prism frame / darkest silver frame, registered by luminance rank to the resting
-  // band so highlights change intensity without jumping to another point on the rim.
+  // Resting RGB stops, second reflectance colours and periodic fit coefficients
+  // measured around the reference rims. Response indices share similar curves.
   const rimColors = {
     prismhome: {
       rest: [
@@ -61,14 +60,44 @@ const edgeStudies = (() => {
         '3c5c57 3c5c57 6392a7 56b8ba b0bab9 e6fdfe cffef3 e6fdfe fdff9d fdfe6e efb68b a65a55',
       ].join(' '),
       exposure: [
-        'f7fefe fdfdd0 e6fdfe e9e9f5 efb68b 56b8ba 917672 df5e50 a65a55 355bc0 355bc0 efb68b',
-        'cffef3 cffef3 fdff9d fdff9d fdfe6e fdfe6e cffef3 e9e9f5 91fef8 df5e50 2d3b87 0a091b',
-        '160a0a 1c0a09 0d142c 0c175c 33150c a72728 355bc0 6ad6cf b0dcd1 91fef8 fdfe6e f1fded',
-        'fefdfe fcfefe fcfefe fcfefe fcfefe fcfefe fdfdff e6fdfe fdfe6e e9e9f5 6ffef9 e9e9f5',
-        'cffef3 e6fdfe fdfdff fdfdff fefcfe f7fefe fdfdff fdfdff fefcfe e6fdfe fdfdff e6fdfe',
-        'e6fdfe f1fded fcfefe fcfefe fcfefe fdfefe fdfefe fdfefe fdfefe fdfefe fcfefe fdfdff',
+        'fefcfe f7fefe fcfefe f1fded fefdfe fefdfe fefcfe fefdfe f1fded fefcfe fefcfe fefcfe',
+        'f1fded fefcfe fdfdd0 fefcfe fefcfe fefcfe fefdfe fdfefe fdfefe fdfdd0 fdfdd0 fdfdd0',
+        'fdfdd0 fdfdd0 f1fded e6fdfe cffef3 cffef3 b0dcd1 fdfdd0 f1fded fefcfe e9e9f5 fefcfe',
+        'cffef3 e6fdfe e9e9f5 cffef3 cffef3 fcfefe fefdfe fefcfe fdfdd0 fefcfe e6fdfe f1fded',
+        'fdff9d fdff9d fdff9d 6b1b21 33150c 0d0303 020102 33150c 0d0303 030207 0a091b 080a3d',
+        '355bc0 355bc0 6ad6cf 6ffef9 6ffef9 6d5a3e 6d5d90 355bc0 cffef3 e6fdfe e6fdfe fdfdd0',
       ].join(' '),
-      peak: 53.3333,
+      shift: [
+        [0.0306, 0.0111, -0.0101, 0.0228],
+        [0.0227, 0.0117, -0.0138, 0.0158],
+        [0.0094, 0.0106, -0.0113, 0.0072],
+        [0.0016, 0.0085, -0.0073, 0.0006],
+        [-0.001, 0.0044, -0.0031, 0.0001],
+        [-0.0006, 0.0018, -0.0025, 0.0006],
+        [0.0053, 0.0019, -0.0041, 0.0033],
+        [0.0271, 0.0079, -0.0175, 0.016],
+        [0.0331, 0.0093, -0.0206, 0.0196],
+        [0.0337, 0.0093, -0.0194, 0.0202],
+        [0.0348, 0.0096, -0.0137, 0.0224],
+        [0.0326, 0.0106, -0.0097, 0.0239],
+      ],
+      response: [7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 9, 9, 9, 9, 3, 3, 3, 3, 3, 3, 3, 3, 11, 11, 2, 2, 2, 2, 8, 8, 8, 8, 8, 8, 8, 8, 5, 5, 5, 5, 10, 10, 1, 1, 1, 12, 4, 4, 4, 13, 13, 13, 10, 10, 5, 5, 4, 4, 6, 10, 13, 13, 2, 6, 6, 6, 5, 5, 7, 5],
+      light: [
+        [0.0944, 0.5074, -0.0094, -0.1218, -0.0519, -0.0136],
+        [0.0447, 0.195, -0.1122, 0.1979, 0.2224, 0.0766],
+        [0.0671, 0.2063, 0.2378, -0.0288, -0.0798, 0.1104],
+        [-0.0931, 0.3926, 0.1386, -0.2011, -0.0502, 0.0673],
+        [-0.1139, 0.3675, 0.0897, -0.037, 0.1401, 0.0835],
+        [0.1034, 0.4206, 0.1329, 0.1671, 0.0452, 0.0678],
+        [-0.1922, 0.1382, 0.0979, 0.074, -0.0135, -0.0588],
+        [0.0786, 0.5799, 0.0394, -0.0325, 0.0032, -0.0717],
+        [0.0275, 0.2866, 0.3073, -0.0053, -0.152, 0.0596],
+        [0.0711, 0.4008, 0.0876, -0.1838, -0.0639, 0.1097],
+        [0.0292, 0.2146, -0.0941, 0.2924, 0.0611, -0.0122],
+        [-0.0471, 0.3066, 0.1701, -0.1364, -0.074, 0.0749],
+        [-0.0185, 0.2738, -0.038, 0.0639, 0.2739, 0.1166],
+        [0.1518, -0.0304, -0.1993, 0.4, 0.0546, 0.0725],
+      ],
     },
     liquidsend: {
       rest: [
@@ -80,34 +109,81 @@ const edgeStudies = (() => {
         '333145 1e1e24 120e16 0c0b0d 331016 e4e8e6 363f5e 64322d ebebfa ebeaf3 d8daec d1d3e0',
       ].join(' '),
       exposure: [
-        '525367 44465c 64322d 3f3a4a 363648 292736 25222f 2a2d3f 3f3a4a 3f3a4a 363f5e 525367',
-        '707288 737b92 969aae b4b5cc bfdbed f2f2f4 f1f2fa f3f8fb eeede1 292736 44465c ebebfa',
-        '363648 020000 020000 010002 000001 000001 000001 0d0d1d 1d213d 363648 44465c 83839f',
-        '080304 595c72 120e16 000000 000000 000000 000000 000000 010002 363648 62647b 14131a',
-        'e0e0ea b0abb7 83839f 83839f 83839f d1d3e0 eeede1 707288 363f5e 333145 1d213d 181621',
-        '120e16 0c0b0d 010002 000000 000100 737b92 14131a 120e16 d1d3e0 83839f 707288 525367',
+        '1e1e24 0c0b0d 14131a 1e1e24 14131a 181621 0d0d1d 0d0d1d 2a2d3f 3f3a4a 363f5e 363f5e',
+        '363f5e 363f5e 363f5e 363f5e 363f5e 1d213d 363f5e 1d213d 363f5e dfdadd 525367 44465c',
+        '3f3a4a cccadd d1d3e0 dfdadd cccadd cccadd cccadd b0abb7 010002 0d0d1d 0d0d1d 0d0d1d',
+        'bfdbed 292736 d8daec d8daec cccadd cccadd cccadd ebeaf3 bdc3da 44465c 292736 b0abb7',
+        '363f5e 64322d 080304 1e1e24 080304 120e16 0c0b0d 120e16 525367 595c72 b0abb7 b4b5cc',
+        'cccadd ebebfa ebebfa ebeaf3 9ca7bb 1e1e24 bc926a bfdbed 1e1e24 080304 14131a 120e16',
       ].join(' '),
-      peak: 41.6667,
+      shift: [
+        [0.0301, 0.0631, 0.0181, -0.0258],
+        [0.0112, 0.0603, 0.0064, -0.0227],
+        [-0.0034, 0.0553, -0.0082, -0.0165],
+        [-0.0102, 0.055, -0.0168, -0.0182],
+        [-0.0139, 0.0502, -0.0205, -0.018],
+        [-0.0149, 0.0294, -0.0124, -0.0104],
+        [-0.0035, 0.0124, 0.0, -0.0063],
+        [0.0001, 0.0376, 0.0128, -0.0207],
+        [0.008, 0.0505, 0.0225, -0.0181],
+        [0.017, 0.0552, 0.0214, -0.0169],
+        [0.0281, 0.0598, 0.0187, -0.018],
+        [0.0359, 0.0618, 0.0205, -0.0212],
+      ],
+      response: [10, 10, 10, 10, 10, 10, 7, 7, 7, 7, 7, 7, 13, 13, 13, 2, 2, 2, 2, 2, 2, 6, 8, 5, 5, 7, 10, 13, 13, 8, 8, 8, 10, 10, 4, 9, 11, 5, 3, 3, 3, 3, 3, 11, 3, 5, 9, 6, 9, 12, 0, 0, 0, 0, 0, 0, 0, 11, 12, 0, 0, 0, 0, 0, 0, 1, 6, 6, 4, 4, 4, 10],
+      light: [
+        [-0.16, 0.0726, 0.0885, 0.1004, 0.0245, -0.0642],
+        [0.2497, 0.3954, -0.0373, 0.0723, -0.2174, 0.1695],
+        [0.2466, 0.2518, -0.0972, 0.0741, -0.0331, -0.0291],
+        [-0.3605, 0.2209, 0.0521, 0.0952, 0.0324, 0.0082],
+        [0.1083, 0.4869, 0.0569, 0.0275, 0.0515, -0.0117],
+        [0.4426, -0.0053, 0.0242, 0.2216, -0.0034, 0.1762],
+        [-0.1912, -0.1477, 0.0903, 0.2125, 0.2041, 0.2085],
+        [-0.1189, 0.261, -0.1842, 0.1261, 0.1014, 0.0073],
+        [0.2603, 0.0366, -0.0801, 0.1871, -0.1043, -0.0715],
+        [0.2861, 0.3234, -0.0214, 0.1058, -0.0124, 0.0739],
+        [-0.1769, 0.4373, 0.0557, 0.025, 0.0275, 0.0044],
+        [-0.2862, 0.0747, 0.0113, 0.1182, 0.0292, 0.0411],
+        [-0.0216, 0.2321, 0.0784, 0.1163, -0.1202, -0.1031],
+        [0.1921, 0.154, -0.1492, 0.1299, 0.0489, -0.086],
+      ],
     },
   };
   function opticalRing(id){
     const profile=rimColors[id];
     const rest=profile.rest.split(' ');
     const exposure=profile.exposure.split(' ');
-    const colors=[...new Set([...rest,...exposure])];
+    const colors=samples(id).map(s=>s.initial.slice(1));
     const inks=colors.map(hex=>{
       const rgb=hex.match(/../g).map(byte=>parseInt(byte,16));
       const prism=id==='prismhome';
       const secondary=prism ? rgb[0]>rgb[2]+10 : Math.max(...rgb)<142;
       const anchor=prism ? (secondary?[255,204,128]:[121,221,255]) : (secondary?[53,53,56]:[236,235,247]);
       const channels=rgb.map((value,i)=>`calc(${value} + (${'rgb'[i]} - ${anchor[i]}) * .62)`);
-      return `--ink-${hex}:rgb(from var(${secondary?'--lumen-secondary':'--glow'}) ${channels.join(' ')});`;
+      return `--ink-${hex}:var(--lumen-ink-${hex},rgb(from var(${secondary?'--lumen-secondary':'--glow'}) ${channels.join(' ')}));`;
     });
-    const stops=rest.map((hex,i)=>`color-mix(in srgb,var(--ink-${exposure[i]}) var(--$-exposure),var(--ink-${hex}))`);
-    // One periodic ramp, unwrapped along the actual rim centreline. A straight
-    // section uses pixels. A corner maps the same distances to a quarter circle.
-    stops.push(stops[0]+' calc(var(--from) + var(--span))');
-    stops[0]+=' var(--from)';
+    // Twelve tracked material regions, fitted to two periodic harmonics of the
+    // original rim. Neighbouring colour stops interpolate between their anchors.
+    // Widths and exposures therefore evolve independently on the same arc length.
+    const harmonic=coeffs=>coeffs.map((c,i)=>`var(--wave${i}) * ${c}`).join(' + ');
+    const registers=[
+      ...rest.map((_,i)=>`@property --$-coat${i} {syntax:"<color>";inherits:true;initial-value:transparent}`),
+      ...profile.shift.map((_,i)=>`@property --$-offset${i} {syntax:"<number>";inherits:true;initial-value:0}`),
+      ...profile.light.map((_,i)=>`@property --$-shine${i} {syntax:"<percentage>";inherits:true;initial-value:0%}`)
+    ].join('\n');
+    // Resolve each mixed colour once on the common track; all eight gradient
+    // sectors inherit the computed colour instead of repeating the same mix.
+    const material=[
+      ...rest.map((hex,i)=>`--$-coat${i}:color-mix(in srgb,var(--ink-${exposure[i]}) var(--$-shine${profile.response[i]}),var(--ink-${hex}));`),
+      ...profile.shift.map((row,i)=>`--$-offset${i}:calc(${i}/12 + .78 * (${harmonic(row)}));`),
+      ...profile.light.map((row,i)=>`--$-shine${i}:clamp(0%,calc(100% * (${harmonic(row)})),100%);`)
+    ].join('\n');
+    const stops=rest.map((_,i)=>{
+      const region=Math.floor(i/6);
+      const ink=`var(--$-coat${i})`;
+      return i%6 ? ink : ink+` calc(var(--from) + var(--span) * var(--$-offset${region}))`;
+    });
+    stops.push(stops[0].replace('var(--$-offset0)','(1 + var(--$-offset0))'));
     const metalEdge=id==='liquidsend' ? `
 .$::before {content:"";position:absolute;inset:var(--lumen-rim);border-radius:max(0px,calc(var(--lumen-radius) - var(--lumen-rim)));
  padding:clamp(.5px,calc(var(--lumen-rim) * .42),.9px);background:linear-gradient(160deg,var(--ink-62647b),var(--ink-363f5e) 36%,var(--ink-1e1e24) 65%,var(--ink-707288));
@@ -115,7 +191,7 @@ const edgeStudies = (() => {
 .$ .ls-track::after {content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
  box-shadow:inset 0 0 0 min(.55px,calc(var(--lumen-rim) * .26)) color-mix(in srgb,var(--ink-9292a8) 72%,transparent)}` : '';
     return `
-@property --$-exposure {syntax:"<percentage>";inherits:true;initial-value:0%}
+${registers}
 @property --$-walk {syntax:"<number>";inherits:true;initial-value:0}
 .$ {container-type:size;
  ${inks.join('\n')}}
@@ -126,10 +202,15 @@ const edgeStudies = (() => {
  --h:calc(100cqw - 2 * var(--bend));--v:calc(100cqh - 2 * var(--bend));
  --arc:calc(pi * .5 * (var(--bend) - var(--lumen-rim) / 2));
  --half:calc(var(--h) + var(--v) + 2 * var(--arc));--loop:calc(2 * var(--half));
- --travel:calc(var(--loop) * (var(--$-walk) + tan(atan2(var(--lumen-direction,0deg),1turn))) + var(--h) / 2);
+ --t:calc(var(--$-walk) * 1turn);
+ --wave0:sin(var(--t));--wave1:calc(1 - cos(var(--t)));--wave2:sin(2 * var(--t));--wave3:calc(1 - cos(2 * var(--t)));
+ --wave4:sin(3 * var(--t));--wave5:calc(1 - cos(3 * var(--t)));
+ ${material}
+ --advance:calc(var(--$-walk) + .038 * var(--wave0) - .012 * var(--wave2));
+ --travel:calc(var(--loop) * (var(--advance) + tan(atan2(var(--lumen-direction,0deg),1turn))) + var(--h) / 2);
  grid-template:var(--bend) 1fr var(--bend) / var(--bend) 1fr var(--bend);
  grid-template-areas:"tl top tr" "left . right" "bl bottom br";direction:ltr;
- animation:$-clockwise var(--speed) linear infinite,$-expose var(--speed) ease-in-out infinite}
+ animation:$-clockwise var(--speed) linear infinite}
 .$ .ls-track>b {display:block;--colors:${stops.join(',')};--from:calc(var(--travel) - var(--start));--span:var(--loop);background:repeating-linear-gradient(var(--bearing),var(--colors))}
 .$ .ls-track>:is(.ls-tr,.ls-br,.ls-bl,.ls-tl) {--from:calc(90deg * tan(atan2(var(--travel) - var(--start),var(--arc))));--span:calc(90deg * tan(atan2(var(--loop),var(--arc))));background:repeating-conic-gradient(from var(--bearing) at var(--pivot),var(--colors))}
 .$ .ls-top {grid-area:top;--start:0px;--bearing:90deg}
@@ -140,32 +221,52 @@ const edgeStudies = (() => {
 .$ .ls-bl {grid-area:bl;--start:calc(var(--half) + var(--h));--bearing:180deg;--pivot:100% 0%}
 .$ .ls-left {grid-area:left;--start:calc(var(--half) + var(--h) + var(--arc));--bearing:0deg}
 .$ .ls-tl {grid-area:tl;--start:calc(var(--loop) - var(--arc));--bearing:270deg;--pivot:100% 100%}
-@keyframes $-expose {0%,100%{--$-exposure:0%}${profile.peak}%{--$-exposure:100%}}
 @keyframes $-clockwise {to{--$-walk:1}}
 ${metalEdge}`;
   }
-  // The source edge and the emitter rotate together; the button and its caption stay upright.
+  // Integrate the tangent over four lines and four circular arcs. This keeps
+  // the emitter on the physical contour, including a square corner at radius 0.
+  const turns=['var(--h)','var(--half) - var(--q)','var(--half) + var(--h)','var(--perimeter) - var(--q)']
+    .map((start,i)=>`--turn${i}:calc(90deg * clamp(0,tan(atan2(var(--s) - (${start}),max(.001px,var(--q)))),1));`).join('\n');
   const field = `
 .$ {overflow:hidden}
-.$ .ls-zone {position:absolute;inset:0;overflow:hidden;pointer-events:none;container-type:size}
-.$ .ls-axis {--a:var(--lumen-direction,0deg);position:absolute;display:block;left:calc(50% - 50% * sin(var(--a)));top:calc(50% + 50% * cos(var(--a)));width:calc(100cqw * abs(cos(var(--a))) + 100cqh * abs(sin(var(--a))));height:var(--lumen-depth,48%);transform-origin:50% 100%;transform:translate(-50%,-100%) rotate(var(--a));container-type:size}
+.$ .ls-zone {position:absolute;inset:0;border-radius:inherit;pointer-events:none;container-type:size;
+ --a:var(--lumen-direction,0deg);--fraction:tan(atan2(var(--a),1turn));
+ --corner:tan(atan2(asin(sin(2 * var(--a))),90deg))}
+.$ .ls-zone>b {
+ --r:min(var(--lumen-radius),50cqw,50cqh);--h:calc(100cqw - 2 * var(--r));--v:calc(100cqh - 2 * var(--r));
+ --q:calc(.5 * pi * var(--r));--half:calc(var(--h) + var(--v) + 2 * var(--q));--perimeter:calc(2 * var(--half));
+ --at:calc(var(--h)/2 + var(--perimeter) * (.5 + var(--fraction)) + (var(--h) - var(--v)) * .25 * var(--corner));
+ --along:calc(100cqw * pow(cos(var(--a)),2) + 100cqh * pow(sin(var(--a)),2));
+ --s:mod(calc(var(--at) + var(--shift,0px)),var(--perimeter));
+ ${turns}
+ --x:calc(var(--r) + clamp(0px,var(--s),var(--h)) - clamp(0px,var(--s) - var(--half),var(--h))
+  + var(--r) * (sin(var(--turn0)) + cos(var(--turn1)) - sin(var(--turn2)) - cos(var(--turn3))));
+ --y:calc(clamp(0px,var(--s) - var(--h) - var(--q),var(--v)) - clamp(0px,var(--s) - var(--half) - var(--h) - var(--q),var(--v))
+  + var(--r) * (cos(var(--turn2)) - cos(var(--turn0)) + sin(var(--turn1)) - sin(var(--turn3))));
+ --tangent:calc(var(--turn0) + var(--turn1) + var(--turn2) + var(--turn3) - 180deg);
+ position:absolute;display:block;left:var(--x);top:var(--y)}
+.$ .ls-axis {width:var(--along);height:var(--lumen-depth,48%);transform-origin:50% 100%;
+ transform:translate(-50%,-100%) rotate(var(--tangent));container-type:size}
 `;
   const shield=field+`
 @property --$-phase {syntax:"<angle>";inherits:true;initial-value:0deg}
-.$ .ls-axis {animation:$-tide var(--speed) linear infinite}
-.$ .ls-fluid {--t:var(--$-phase);--hot:calc(50% + 34% * sin(var(--t)) + 6% * sin(2 * var(--t) + 65deg));
- --wake:calc(50% + 28% * sin(var(--t) - 32deg));position:absolute;inset:-4% -3% -3%;
- background:radial-gradient(ellipse calc(21% + 5% * cos(var(--t))) 41% at var(--hot) 110%,#fff9fa 0%,color-mix(in srgb,var(--lumen-secondary) 40%,white) 36%,transparent 97%),
- radial-gradient(ellipse 17% calc(35% + 12% * sin(var(--t) + 40deg)) at calc(var(--wake) - 12%) 106%,color-mix(in srgb,var(--lumen-secondary) 68%,transparent),transparent 98%),
- radial-gradient(ellipse 37% 60% at var(--hot) 115%,var(--lumen-secondary) 8%,color-mix(in srgb,var(--lumen-secondary) 63%,transparent) 49%,transparent 98%),
- radial-gradient(ellipse 56% calc(96% + 9% * sin(2 * var(--t))) at var(--wake) 120%,var(--glow) 5%,color-mix(in srgb,var(--glow) 65%,transparent) 43%,transparent 99%);background-repeat:no-repeat;filter:blur(.65px)}
+.$ .ls-zone {animation:$-tide var(--speed) linear infinite}
+.$ .ls-fluid {--t:var(--$-phase);--drift:calc(.245 * sin(var(--t)) + .045 * sin(2 * var(--t) + 35deg));
+ --shift:calc(var(--along) * var(--drift));transform:translate(-50%,-50%) rotate(var(--tangent));
+ width:calc(var(--along) * .98);height:calc(var(--lumen-depth,65%) * 1.75);
+ background:radial-gradient(ellipse closest-side,var(--glow),color-mix(in srgb,var(--glow) 65%,transparent) 42%,transparent 100%)}
+.$ .ls-wake {--t:calc(var(--$-phase) - 22deg);width:calc(var(--along) * (.67 + .07 * sin(var(--t))));height:var(--lumen-depth,65%);
+ background:radial-gradient(ellipse closest-side,var(--lumen-secondary) 0%,color-mix(in srgb,var(--lumen-secondary) 62%,transparent) 38%,transparent 100%)}
+.$ .ls-core {width:calc(var(--along) * (.39 + .06 * cos(var(--t))));height:calc(var(--lumen-depth,65%) * .48);
+ background:radial-gradient(ellipse closest-side,#fff9fa 0%,color-mix(in srgb,var(--lumen-secondary) 40%,white) 31%,transparent 100%)}
 @keyframes $-tide {to{--$-phase:360deg}}
 `;
   const kraken=field+`
 @property --$-phase {syntax:"<angle>";inherits:true;initial-value:0deg}
 .$ .ls-axis {--t:var(--$-phase);--surge:calc(pow((1 + cos(var(--t) - 148deg)) / 2,12) + .78 * pow((1 + cos(var(--t) - 293deg)) / 2,18));
  --near:calc(.13 + .87 * pow((1 + cos(var(--t) + 8deg)) / 2,5));
- animation:$-dive var(--speed) linear infinite;mask-image:linear-gradient(transparent,#000 32%,#000)}
+ animation:$-dive var(--speed) linear infinite;mask-image:linear-gradient(transparent,#000 32%,#000),linear-gradient(90deg,transparent,#000 12% 88%,transparent);mask-composite:intersect}
 .$ .ls-kraken-volume,.$ .ls-far,.$ .ls-bokeh {position:absolute;inset:0}
 .$ .ls-kraken-volume {filter:blur(1px);background:radial-gradient(ellipse 65% 110% at 64% 93%,#284cbcb3,transparent 95%);background-repeat:no-repeat}
 .$ .ls-kraken-volume::before,.$ .ls-kraken-volume::after {content:"";position:absolute;inset:-4% -28%;background-repeat:no-repeat}
@@ -188,5 +289,15 @@ ${metalEdge}`;
 @keyframes $-ascend {0%{opacity:0;transform:translate(0,1px) scale(.55)}16%{opacity:var(--on)}48%{opacity:calc(var(--on)*.85);transform:translate(calc(var(--drift)*.36),calc(var(--rise)*-.49)) scale(1)}100%{opacity:0;transform:translate(var(--drift),calc(-1*var(--rise))) scale(.32)}}
 `;
   const reduced = '\n@media(prefers-reduced-motion:reduce){.$ .ls-mote {opacity:calc(var(--on)*.7);transform:translateY(calc(var(--rise)*var(--delay)))}}';
-  return {ids,ring,surface,css:id=>(ring(id)?opticalRing(id):id==='krakenscatter'?kraken:id==='risingmotes'?dust:shield)+reduced};
+  function samples(id){
+    if(!ring(id))return [];
+    const {rest,exposure}=rimColors[id];
+    const liners=id==='liquidsend'?' 62647b 363f5e 1e1e24 707288 9292a8':'';
+    return [...new Set((rest+' '+exposure+liners).split(' '))].map(hex=>{
+      const [r,g,b]=hex.match(/../g).map(v=>parseInt(v,16));
+      const warm=id==='prismhome' ? r>b+10 : Math.max(r,g,b)<142;
+      return {key:'ink-'+hex,initial:'#'+hex,follow:warm?'secondary':'primary',sample:true};
+    });
+  }
+  return {ids,ring,surface,samples,css:id=>(ring(id)?opticalRing(id):id==='krakenscatter'?kraken:id==='risingmotes'?dust:shield)+reduced};
 })();

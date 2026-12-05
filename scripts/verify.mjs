@@ -128,6 +128,12 @@ async function checkEffects() {
    assert(snapshots(live,700)!==snapshots(copy,700),name+' inactive '+slider.id);
    input(slider.id,slider.max);
   }
+  for(const swatch of document.querySelectorAll('#palette input')){
+   swatch.value='#07ed91';swatch.dispatchEvent(new Event('input'));
+   const property='--lumen-'+swatch.dataset.paint;
+   assert(live.style.getPropertyValue(property)==='#07ed91',name+' colour preview '+property);
+   assert(code().includes(property+': #07ed91'),name+' colour export '+property);
+  }
   frame.remove();names.push(name);
  }
  return names;
@@ -179,6 +185,31 @@ try {
  })()`);
  assert.equal(new Set(sharedFace).size,1);assert.equal(sharedFace[0],'同一枚按钮|rgb(39, 35, 52)|19px|18px|164|48');
  await visit('./?preset=shieldbloom','.tile');assert.equal(await evaluate("document.querySelector('#label').value"),'同一枚按钮');
+ const edgeError=await evaluate(`(()=>{
+  let maxError=0;
+  for(const id of ['shieldbloom','krakenscatter','risingmotes']){
+   document.querySelector('[data-id="'+id+'"]').click();
+   const zone=document.querySelector('#sample .ls-zone'),marker=document.createElement('i');
+   marker.style.cssText='position:absolute;left:50%;top:'+(id==='shieldbloom'?'50%':'100%')+';width:0;height:0';
+   zone.querySelector(id==='shieldbloom'?'.ls-core':'.ls-axis').append(marker);
+   for(const radius of [0,14,48]){
+    const set=(key,value)=>{const e=document.querySelector(key);e.value=value;e.dispatchEvent(new Event('input'))};
+    set('#radius',radius);
+    for(let angle=0;angle<=360;angle+=15){
+     set('#fx-direction',angle);
+     const box=zone.getBoundingClientRect(),point=marker.getBoundingClientRect();
+     const r=Math.min(radius*box.width/zone.offsetWidth,box.width/2,box.height/2);
+     const x=Math.abs(point.x-box.x-box.width/2)-(box.width/2-r);
+     const y=Math.abs(point.y-box.y-box.height/2)-(box.height/2-r);
+     const distance=Math.hypot(Math.max(x,0),Math.max(y,0))+Math.min(Math.max(x,y),0)-r;
+     maxError=Math.max(maxError,Math.abs(distance));
+    }
+   }
+   marker.remove();
+  }
+  return maxError;
+ })()`);
+ assert(edgeError<1,'directional light left the button perimeter by '+edgeError+'px');
  console.log('Shared face, deleted links, draft recovery and mobile controls passed.');
 } finally {
  socket.close();await fetch(debuggerUrl+'/json/close/'+target.id);

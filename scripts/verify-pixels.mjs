@@ -46,12 +46,35 @@ async function checkRimTravel(id){
   const button=document.querySelector('#sample button'),rect=button.getBoundingClientRect();
   return [rect.x,rect.y,rect.width,rect.height,parseFloat(getComputedStyle(button).borderRadius),+document.querySelector('#fx-rim').value]
  })()`);
+ // Hold the optical field still while testing its transport through each join.
+ // Separately sample the live field to catch accidental rigid rotation or reversal.
+ const motion=await evaluate(`(()=>{
+  const track=document.querySelector('#sample .ls-track'),probe=document.createElement('i');
+  probe.style.position='absolute';track.append(probe);
+  const animation=track.getAnimations()[0];animation.pause();
+  const states=[];
+  for(let i=0;i<=64;i++){
+   animation.currentTime=animation.effect.getTiming().duration*i/64;
+   states.push(Array.from({length:12},(_,j)=>{
+    probe.style.left='calc(100px * (var(--advance) + var(--lumen-${id}-offset'+j+')))';
+    return parseFloat(getComputedStyle(probe).left)/100;
+   }));
+  }
+  probe.remove();return states;
+ })()`);
+ for(let j=0;j<12;j++){
+  const net=motion.at(-2)[j]-motion[0][j];
+  assert(net>.94 && net<1.02,id+' incomplete circuit');
+  assert(motion.slice(1,-1).every((row,i)=>row[j]>motion[i][j]),id+' reversed highlight');
+ }
+ const widths=motion.flatMap(row=>row.map((v,i)=>(i===11?1+row[0]:row[i+1])-v));
+ assert(Math.min(...widths)>.02 && Math.max(...widths)-Math.min(...widths)>.045,id+' rigid or folded band');
  const images=[];
  for(const phase of [0,.125,.25,.5,.875]){
   await evaluate(`(async()=>{
    const animations=document.querySelector('#sample button').getAnimations({subtree:true});
-   for(const a of animations){a.pause();a.currentTime=a.animationName.endsWith('-expose')?0:${phase}*a.effect.getTiming().duration}
-   await Promise.all(animations.map(a=>a.ready))
+   for(const a of animations){a.pause();a.currentTime=.38*a.effect.getTiming().duration}
+   await Promise.all(animations.map(a=>a.ready));document.querySelector('#sample button').style.setProperty('--lumen-direction','${phase*360}deg')
   })()`);
   images.push((await command('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:300,height:140,scale:3}})).data);
  }
@@ -146,6 +169,6 @@ try {
   await evaluate("document.querySelector('#independent').remove()");
  }
  for(const id of ['prismhome','liquidsend'])await checkRimTravel(id);
- console.log('Both rims transport their painted highlights clockwise across all eight tangent points.');
+ console.log('Both optical fields stretch continuously, advance clockwise and join at all eight tangent points.');
  console.log(ids.length+' presets, '+count+' clipboard screenshot comparisons within raster tolerance.');
 } finally {socket.close();await fetch(debuggerUrl+'/json/close/'+target.id)}

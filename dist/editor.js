@@ -14,7 +14,7 @@ const storageKey = 'lumen.button-drafts.v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
 const requested = new URLSearchParams(location.search).get('preset') || saved.selected;
-const sharedDefaults={label:'Generate',base:'#101116',radius:14,size:15};
+const sharedDefaults={label:'Generate',base:'#101116',text:'#f5f5f8',focus:'#ffffff',radius:14,size:15};
 const shared={...sharedDefaults};
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 // Old drafts stored a different template face on each preset. Recover only intentional edits.
@@ -32,7 +32,7 @@ if(previous){
  if(typeof previous.label==='string' && (saved.shared||previous.label!==defaultWord))shared.label=previous.label.slice(0,60);
  if(Number.isFinite(previous.radius)&&(saved.shared||previous.radius!==legacy[1]))shared.radius=clamp(previous.radius,0,48);
  if(Number.isFinite(previous.size))shared.size=clamp(previous.size,12,28);
- if(/^#[0-9a-f]{6}$/i.test(previous.base))shared.base=previous.base;
+ for(const key of ['base','text','focus'])if(/^#[0-9a-f]{6}$/i.test(previous[key]))shared[key]=previous[key];
 }
 const cache = Object.create(null);
 for (const effect of effects) {
@@ -42,6 +42,7 @@ for (const effect of effects) {
  for(const key of ['primary','secondary'])if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
  for(const [key,,min,max] of fields)if(key in value && Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,key==='speed'?effect.maxPeriod:max);
  for(const {key,min,max} of effect.controls)if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
+ for(const {key} of effect.colors)if(/^#[0-9a-f]{6}$/i.test(draft.colors?.[key]))value.colors[key]=draft.colors[key];
  cache[effect.id]=value;
 }
 function persist(){
@@ -61,12 +62,13 @@ for(const [key,title,min,max,step,unit] of fields){
  };
 }
 function defaults(e){
- return {...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
+ return {colors:{},...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
 }
 function applyFace(button){
  button.querySelector('.lumen-label').textContent=shared.label;
  button.style.setProperty('--lumen-radius',shared.radius+'px');
  button.style.setProperty('--lumen-base',shared.base);
+ for(const key of ['text','focus'])button.style.setProperty('--lumen-'+key,shared[key]);
  button.style.fontSize=shared.size+'px';
 }
 function paint(button,e,values){
@@ -75,6 +77,10 @@ function paint(button,e,values){
  button.style.setProperty('--lumen-secondary',values.secondary);
  button.style.setProperty('--lumen-speed',values.speed+'s');
  if(e.revealOnHover && !e.inside)button.style.setProperty('--lumen-extra-glow',values.glow+'px');
+ for(const {key} of e.colors){
+  if(values.colors[key])button.style.setProperty('--lumen-'+key,values.colors[key]);
+  else button.style.removeProperty('--lumen-'+key);
+ }
  for(const {key,unit} of e.controls)button.style.setProperty('--lumen-'+key,values[key]+unit);
 }
 function changePeriod(next){
@@ -96,7 +102,7 @@ function changePeriod(next){
  });
  persist();
 }
-function outerGlow(){return current.revealOnHover || !settings.glow ? '' : 'drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)'}
+function outerGlow(e=current,v=settings){return e.revealOnHover || !v.glow ? '' : 'drop-shadow(0 0 '+v.glow+'px '+(v.colors.halo||v.primary)+'99)'}
 function markup(){
  const template=document.createElement('template');template.innerHTML=current.html;
  const button=template.content.firstElementChild;paint(button,current,settings);
@@ -124,9 +130,48 @@ function update(){
  for(const tile of document.querySelectorAll('.tile')){
   const face=tile.querySelector('.thumb div').firstElementChild;
   face.toggleAttribute('data-motion-preview',manualPlay && tile.dataset.id===current.id);
-  if(tile.dataset.id===current.id)paint(face,current,settings);else applyFace(face);
+  if(tile.dataset.id===current.id){paint(face,current,settings);face.parentElement.style.filter=outerGlow()}else applyFace(face);
  }
- for(const key of ['primary','secondary','base'])$('#'+key).nextElementSibling.textContent=owner(key)[key].toUpperCase();
+ for(const key of ['primary','secondary','base','text','focus'])$('#'+key).nextElementSibling.textContent=owner(key)[key].toUpperCase();
+ for(const input of $('#palette').querySelectorAll('input')){
+  const entry=current.colors.find(c=>c.key===input.dataset.paint);
+  const value=paletteValue(entry);
+  if(input.value!==value)input.value=value;
+  if(!entry.sample)input.nextElementSibling.textContent=value.toUpperCase();
+ }
+}
+function paletteValue(entry){
+ const override=settings.colors[entry.key];
+ if(override)return override;
+ if(!entry.follow)return entry.initial;
+ if(!entry.sample)return settings[entry.follow];
+ // Match the relative-RGB tint in the exported material until a stop is edited.
+ const bytes=hex=>hex.slice(1).match(/../g).map(v=>parseInt(v,16));
+ const anchor=bytes(current[entry.follow]), tint=bytes(settings[entry.follow]);
+ return '#'+bytes(entry.initial).map((n,i)=>clamp(Math.round(n+(tint[i]-anchor[i])*.62),0,255).toString(16).padStart(2,'0')).join('');
+}
+function paletteControls(){
+ const panel=$('#palette');panel.replaceChildren();
+ const chips=document.createElement('div');chips.className='chips';
+ const heading=document.createElement('div');heading.className='palette-heading';
+ heading.innerHTML='<span>反光色标</span><output></output>';
+ for(const entry of current.colors){
+  const input=document.createElement('input');input.type='color';input.dataset.paint=entry.key;
+  const title=entry.title||('反光色标 '+entry.initial.toUpperCase());input.setAttribute('aria-label',title);input.title=title;
+  if(entry.sample){
+   chips.append(input);
+   const show=()=>{heading.lastChild.textContent=input.value.toUpperCase()};
+   input.onfocus=show;input.onpointerenter=show;
+  }else{
+   const label=document.createElement('label');label.className='color';label.append(title,input,document.createElement('output'));panel.append(label);
+  }
+  input.oninput=()=>{
+   settings.colors[entry.key]=input.value;
+   if(entry.sample)heading.lastChild.textContent=input.value.toUpperCase();
+   update();
+  };
+ }
+ if(chips.childElementCount)panel.append(heading,chips);
 }
 function specialControls(){
  document.querySelectorAll('.special-field').forEach(el=>el.remove());
@@ -140,7 +185,7 @@ function specialControls(){
   $('#sliders').append(row);
  }
 }
-function controls(){$('#glow').parentElement.hidden=!!current.inside;$('#hoverPreview').hidden=!current.hover;$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
+function controls(){paletteControls();$('#glow').parentElement.hidden=!!current.inside;$('#hoverPreview').hidden=!current.hover;$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base','text','focus'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
 function syncThumbnail(){
  const live=$('#sample button').getAnimations({subtree:true}).filter(a=>a.animationName);
  const thumb=$('.tile[aria-pressed=true] .thumb div')?.firstElementChild;
@@ -148,15 +193,15 @@ function syncThumbnail(){
   if(live[i]?.animationName===a.animationName && live[i].currentTime!==null)a.currentTime=live[i].currentTime;
  });
 }
-function select(e){if(current!==e)$('#hoverPreview').setAttribute('aria-pressed','false');current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls();syncThumbnail()}
-function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');paint(thumb.firstElementChild,e,cache[e.id]||defaults(e));thumb.firstElementChild.toggleAttribute('data-hover-preview',e.hover);thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
+function select(e){if(current!==e)$('#hoverPreview').setAttribute('aria-pressed','false');current=e;settings=cache[e.id]??=defaults(e);$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls();syncThumbnail()}
+function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');const values=cache[e.id]||defaults(e);paint(thumb.firstElementChild,e,values);thumb.style.filter=outerGlow(e,values);thumb.firstElementChild.toggleAttribute('data-hover-preview',e.hover);thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
 $('#category').onchange=tiles;
 $('#hoverPreview').onclick=()=>{
  const on=$('#hoverPreview').getAttribute('aria-pressed')!=='true';
  $('#hoverPreview').setAttribute('aria-pressed',String(on));
  $('#sample button').toggleAttribute('data-hover-preview',on);
 };
-for(const k of ['label','primary','secondary','base'])$('#'+k).oninput=e=>{owner(k)[k]=e.target.value;update()};
+for(const k of ['label','primary','secondary','base','text','focus'])$('#'+k).oninput=e=>{owner(k)[k]=e.target.value;update()};
 $('#reset').onclick=()=>{settings=cache[current.id]=defaults(current);controls()};
 $('#resetFace').onclick=()=>{Object.assign(shared,sharedDefaults);controls()};
 function magnify(n){zoom=Math.max(50,Math.min(200,zoom+n));$('#scale').textContent=zoom+'%';$('#sample').style.setProperty('--zoom',zoom/100)}
