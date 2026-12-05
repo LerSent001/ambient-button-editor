@@ -16,7 +16,7 @@
 
 在独立 Chrome 测试配置中启用远程调试，启动本地站后执行 `CHROME_DEBUG_URL=http://127.0.0.1:9376 node scripts/verify.mjs http://127.0.0.1:8000/`（Node 22 或以上）。该测试在目标站点的测试配置中写入草稿并使用剪贴板，请使用临时浏览器配置。
 
-测试逐一调整 15 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
+测试逐一调整 14 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
 
 调节周期会保留当前动画进度。连续光效支持 0.5–20 秒，96 帧的 Smoke Pill 支持 0.5–6.4 秒，在上限每秒仍可更新 15 帧。旧草稿超出范围的周期会自动收回到该款的边界。系统开启“减少动态效果”时预览默认静止，可按“播放”检查动画。独立导出继续遵循浏览者的系统偏好。
 
@@ -50,8 +50,7 @@ Kraken 原片的拆解说明作者在 EEVEE 中编排关键帧和速度变化，
 
 | 预设 | 交互与参数 | 动态参考 |
 | --- | --- | --- |
-| Night Ripple | 月白亮核在左侧显现，蓝青色波峰向外扩开并回旋。圆角内裁切，可调光环直径与显现时长。 | [Animated Night Mode Button](https://dribbble.com/shots/25877566-Animated-Night-Mode-Button) |
-| Subscribe Glow | 激活时点亮莓红表面，反光沿边缘运行并散出微粒。可调点亮时长与粒子亮度。 | [Rive Glowing Interactive Subscribe Button](https://dribbble.com/shots/25687673-Rive-Glowing-Interactive-Subscribe-Button-Animation) |
+| Subscribe Glow | 激活时点亮莓红表面，粉白亮斑沿上沿移动，细小亮点和略微失焦的大颗粒从边缘浮出。可调点亮时长与粒子亮度。 | [Rive Glowing Interactive Subscribe Button](https://dribbble.com/shots/25687673-Rive-Glowing-Interactive-Subscribe-Button-Animation) |
 | Deploy Glints | 两束反光横向往返，同时转过按钮上下沿。可调光束开角与入光时长。 | [Jhey 的旋光按钮](https://x.com/jh3yy/status/1720595836608872892) |
 
 Spectral Edge 依据 [Sean 的 AI Glow Button](https://x.com/seanaiux/status/2122693663885344982) 分层绘制亮边、近光和扩散光。Prism Orbit 在悬停时显现与光边同相位的柔光，参考 [SVGator 渐变光边按钮](https://www.svgator.com/animation-templates/ui-elements/gradient-border-glow-animated-button-template)。

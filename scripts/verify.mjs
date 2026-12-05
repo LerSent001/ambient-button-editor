@@ -52,7 +52,7 @@ async function checkEffects() {
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
   for(const node of button.querySelectorAll('.hs-beam,.hs-enamel'))layers.push([node,'::before'],[node,'::after']);
-  for(const node of button.querySelectorAll('.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.hs-lens,.hs-swell,.hs-wave,.hs-crest,.hs-core,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
    return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration','transitionDuration'].map(k=>s[k]).join('|');
@@ -136,13 +136,13 @@ try {
  await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
- for(const id of ['zenith','horizonlight','grainshift','codewiki']){
+ for(const id of ['zenith','horizonlight','grainshift','codewiki','nightripple']){
   await visit('./?preset='+id,'.tile');
   assert.equal(await evaluate("document.querySelector('.tile[aria-pressed=true]').dataset.id"),'spectral');
   assert.equal(await evaluate("!!document.querySelector('.tile[data-id="+id+"]')"),false);
  }
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,15);
- console.log('15 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,14);
+ console.log('14 presets: clipboard, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

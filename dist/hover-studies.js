@@ -4,55 +4,45 @@ const hoverStudies = (() => {
 .$ .hs-reveal {position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--lit,0);
  transition:opacity var(--lumen-attack,320ms) cubic-bezier(.22,.68,.28,1)}
 `;
-  const night = {
-    id:'nightripple', name:'Night Ripple', category:'内部氛围光',
-    primary:'#4849ff',secondary:'#8bf5ff',speed:3.3,inside:true,
-    source:'https://dribbble.com/shots/25877566-Animated-Night-Mode-Button',
-    description:'移入后，左侧蓝光从一点扩开，青色波峰绕着月白亮核回旋。光停留在按钮内部。',
-    controls:[['attack','显现时长',120,1400,560,'ms',''],['diameter','光环直径',30,82,56,'px','@ .hs-lens {width:VALUE}']],
-    surface:'<i class="hs-reveal"><i class="hs-lens"><i class="hs-swell"><b class="hs-wave"></b><b class="hs-crest"></b><b class="hs-core"></b></i></i></i>',
-    css:reveal+`
-.$ {overflow:hidden}
-.$ .hs-lens {position:absolute;left:18%;top:55%;width:56px;aspect-ratio:1;transform:translate(-50%,-50%)}
-.$ .hs-swell {position:absolute;inset:0;transform:scale(calc(.34 + .66 * var(--lit,0)));
- transition:transform var(--lumen-attack,560ms) cubic-bezier(.17,.74,.23,1);
- background:radial-gradient(circle,var(--glow) 0%,color-mix(in srgb,var(--glow) 65%,transparent) 34%,transparent 71%)}
-.$ .hs-wave,.$ .hs-crest {position:absolute;border-radius:50%;animation:$-eddy var(--speed) linear infinite;animation-play-state:var(--running,paused)}
-.$ .hs-wave {inset:6% 4% 5% 5%;background:conic-gradient(from 35deg,var(--glow),var(--lumen-secondary) 28%,var(--glow) 55%,color-mix(in srgb,var(--glow) 38%,transparent) 76%,var(--glow));
- mask:radial-gradient(ellipse 52% 48% at 51% 52%,transparent 35%,#000 58%,#000a 72%,transparent 99%);filter:blur(.65px)}
-.$ .hs-crest {inset:16% 12% 14% 18%;background:conic-gradient(from -42deg,transparent 3%,var(--lumen-secondary) 29%,var(--glow) 57%,transparent 77%);
- mask:radial-gradient(ellipse 51% 47% at 45% 53%,transparent 46%,#000 65%,#0009 78%,transparent 98%);filter:blur(.65px)}
-.$ .hs-core {position:absolute;inset:35%;border-radius:50%;background:radial-gradient(circle at 40% 31%,#fffaf3 0%,#e3e8f7 47%,color-mix(in srgb,var(--lumen-secondary) 44%,#b9bddb) 78%,var(--glow) 100%);box-shadow:0 0 3px color-mix(in srgb,var(--lumen-secondary) 55%,transparent)}
-.$ .hs-core::after {content:"";position:absolute;left:36%;top:25%;width:32%;height:40%;border-radius:50%;box-shadow:-1px 1px 1px #687aa256;transform:rotate(-22deg)}
-.$ .hs-crest {animation-name:$-curl}
-@keyframes $-eddy {to{transform:rotate(-1turn)}}
-@keyframes $-curl {0%{transform:rotate(-18deg) scale(.92)}50%{transform:rotate(-198deg) scale(1.08)}100%{transform:rotate(-378deg) scale(.92)}}`
-  };
-  // These deterministic emitter coordinates describe points, not animation frames.
-  const dust=Array.from({length:22},(_,i)=>{
-    const x=(i*37+11)%100,y=i%3===0?(i*17)%100:i%2===0?2:98;
-    return '<b class="hs-spark" style="--x:'+x+'%;--y:'+y+'%;--dx:'+((x-50)*.15).toFixed(1)+'px;--dy:'+((y-50)*.18).toFixed(1)+'px;--size:'+(i%4===0?1.45:.8)+'px;--delay:'+(-((i*13)%23)/23).toFixed(3)+'"></b>';
+  // Distribute independent sparks along the two long edges. A few larger,
+  // defocused points give the small, sharp embers a foreground.
+  const dust = Array.from({length:26},(_,i)=>{
+    const x=4+(i*37)%93, upper=i%2===0, near=i%5===0;
+    const vars=[
+      '--x:'+x+'%', '--y:'+(upper?3:97)+'%',
+      '--dx:'+((x-50)*.13).toFixed(1)+'px', '--dy:'+(upper?-1:1)*(8+i%8)+'px',
+      '--size:'+(near?2.6:1.1+(i%3)*.25)+'px','--soft:'+(near ? .6 : 0)+'px',
+      '--delay:'+(-((i*13)%29)/29).toFixed(3)
+    ];
+    return '<b class="hs-spark" style="'+vars.join(';')+'"></b>';
   }).join('');
   const subscribe={
     id:'subscribeglow',name:'Subscribe Glow',category:'Sparkle',
     primary:'#ff0752',secondary:'#ff89ac',speed:2.4,
     source:'https://dribbble.com/shots/25687673-Rive-Glowing-Interactive-Subscribe-Button-Animation',
-    description:'移入点亮莓红色按钮，细反光贴着上沿移动，稀疏微粒从边缘向外散开。',
+    description:'移入点亮莓红色按钮，一道粉白反光划过上沿，上下沿的微粒从玫红辉光中浮出。',
     controls:[['attack','点亮时长',100,1000,240,'ms',''],['dust','微粒亮度',0,100,75,'%','@ .hs-dust {opacity:VALUE}']],
     surface:'<i class="hs-reveal"><b class="hs-enamel"></b><i class="hs-dust">'+dust+'</i></i>',
     css:reveal+`
 .$ .hs-enamel {position:absolute;inset:0;border-radius:inherit;overflow:hidden;
- background:linear-gradient(165deg,color-mix(in srgb,var(--glow) 85%,var(--lumen-base)),var(--glow) 41%,color-mix(in srgb,var(--glow) 72%,var(--lumen-base)));
- box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lumen-secondary) 60%,transparent),0 0 5px color-mix(in srgb,var(--glow) 64%,transparent),0 0 14px color-mix(in srgb,var(--glow) 34%,transparent)}
+ background:radial-gradient(ellipse 85% 125% at 40% -36%,color-mix(in srgb,var(--lumen-secondary) 62%,transparent),transparent 85%),
+ linear-gradient(175deg,color-mix(in srgb,var(--glow) 84%,var(--lumen-base)),var(--glow) 46%,color-mix(in srgb,var(--glow) 69%,var(--lumen-base)));
+ box-shadow:inset 0 1px 1px color-mix(in srgb,var(--lumen-secondary) 82%,transparent),inset 0 -3px 9px color-mix(in srgb,var(--lumen-base) 16%,transparent),
+ 0 0 5px color-mix(in srgb,var(--glow) 74%,transparent),0 0 13px color-mix(in srgb,var(--glow) 55%,transparent),0 0 23px -5px color-mix(in srgb,var(--glow) 38%,transparent)}
+.$ .hs-enamel::before {content:"";position:absolute;inset:0;
+ background:radial-gradient(ellipse 24% 1.6px at 50% 1px,#fff6f7 4%,var(--lumen-secondary) 33%,transparent 100%),
+ radial-gradient(ellipse 28% 11px at 50% -4px,color-mix(in srgb,var(--lumen-secondary) 85%,transparent),transparent 95%);
+ animation:$-gleam var(--speed) ease-in-out infinite;animation-play-state:var(--running,paused)}
+@keyframes $-gleam {0%,100%{transform:translateX(-24%);opacity:.55}47%{transform:translateX(28%);opacity:1}}
 .$ .hs-enamel::after {content:"";position:absolute;inset:1px;border-radius:inherit;padding:1px;box-sizing:border-box;
  background:conic-gradient(from var(--$-glint),transparent 0 60%,var(--lumen-secondary) 74%,#fff3f7 79%,transparent 88%);
  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:$-glint var(--speed) linear infinite;animation-play-state:var(--running,paused)}
 @property --$-glint {syntax:"<angle>";inherits:false;initial-value:24deg}
 @keyframes $-glint {to{--$-glint:384deg}}
 .$ .hs-dust {position:absolute;inset:0}
-.$ .hs-spark {position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:var(--lumen-secondary);box-shadow:0 0 2px var(--glow);
+.$ .hs-spark {position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;filter:blur(var(--soft));background:color-mix(in srgb,var(--lumen-secondary) 78%,white);box-shadow:0 0 3px var(--glow);
  animation:$-scatter var(--speed) linear calc(var(--delay)*var(--speed)) infinite;animation-play-state:var(--running,paused)}
-@keyframes $-scatter {0%,100%{opacity:0}18%{opacity:.85}84%{opacity:.07}from{transform:translate(0,0) scale(.5)}to{transform:translate(var(--dx),var(--dy)) scale(.8)}}`
+@keyframes $-scatter {0%,100%{opacity:0}19%{opacity:.98}54%{opacity:.67}85%{opacity:.12}from{transform:translate(0,0) scale(.65)}to{transform:translate(var(--dx),var(--dy)) scale(.92)}}`
   };
   const deploy={
     id:'deployglints',name:'Deploy Glints',category:'描边光边',
@@ -77,5 +67,5 @@ const hoverStudies = (() => {
 @keyframes $-shuttle {0%,100%{transform:translateX(0)}50%{transform:translateX(calc(100cqw - 100%))}}
 @keyframes $-twist {to{transform:rotate(1turn)}}`
   };
-  return [night,subscribe,deploy];
+  return [subscribe,deploy];
 })();
