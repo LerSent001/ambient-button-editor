@@ -117,6 +117,14 @@ try {
    const ready=new Promise(r=>frame.onload=r);
    frame.srcdoc='<!doctype html><style>html,body{margin:0;width:100%;height:100%}body{display:grid;place-items:center;background:#121218}button{font:32px Georgia;padding:25px;text-transform:uppercase;border:6px solid red}button svg{width:34px;height:34px}</style>'+snippet;
    document.body.append(frame);await ready;
+   if(!document.querySelector('#hoverPreview').hidden){
+    document.querySelector('#hoverPreview').click();
+    frame.contentDocument.querySelector('button').setAttribute('data-hover-preview','');
+    for(const b of [document.querySelector('#sample button'),frame.contentDocument.querySelector('button')]){
+     getComputedStyle(b.querySelector('.hs-reveal,.prism-aura')).opacity;
+     for(const a of b.getAnimations({subtree:true}))if(a.transitionProperty)a.finish();
+    }
+   }
    for(const b of [document.querySelector('#sample button'),frame.contentDocument.querySelector('button')]){
     const animations=b.getAnimations({subtree:true});for(const a of animations)a.pause();await Promise.all(animations.map(a=>a.ready))
    }

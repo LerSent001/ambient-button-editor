@@ -16,7 +16,7 @@
 
 在独立 Chrome 测试配置中启用远程调试，启动本地站后执行 `CHROME_DEBUG_URL=http://127.0.0.1:9376 node scripts/verify.mjs http://127.0.0.1:8000/`（Node 22 或以上）。该测试在目标站点的测试配置中写入草稿并使用剪贴板，请使用临时浏览器配置。
 
-测试逐一调整 12 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
+测试逐一调整 15 款按钮，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
 
 调节周期会保留当前动画进度。连续光效支持 0.5–20 秒，96 帧的 Smoke Pill 支持 0.5–6.4 秒，在上限每秒仍可更新 15 帧。旧草稿超出范围的周期会自动收回到该款的边界。系统开启“减少动态效果”时预览默认静止，可按“播放”检查动画。独立导出继续遵循浏览者的系统偏好。
 
@@ -43,3 +43,15 @@ Smoke Pill 根据 MetalForge 公开预览独立重建；烟丝遮罩由 scripts/
 Shield Bloom 用三个尺度的紫光、粉光与近白亮核叠出一片局部光场，由连续相位控制亮核的位置、扩散范围及拖尾。Prismatic Footlight 的投光覆盖整条下沿，底部光晕和亮边共享同一组颜色及动画周期。
 
 Kraken 原片的拆解说明作者在 EEVEE 中编排关键帧和速度变化，再以 Cycles 渲染体积散射和随速度变化的气泡。按钮将这种远近关系转译为 HTML + CSS。每个气泡只保存初始坐标、相位、轨道半径等参数。浏览器按当前时间计算其位移、大小与亮度，前景散景和背景散射光分层绘制。导出的按钮离线即可运行。
+
+## 悬停光效
+
+指针移入或键盘 Tab 聚焦时点亮，移出或失焦后淡出。触屏可轻点按钮查看效果。在编辑器中可打开「预览悬停」，一边调参数一边看激活状态。复制出的按钮默认从静止状态开始，仅需 HTML 与 CSS。
+
+| 预设 | 交互与参数 | 动态参考 |
+| --- | --- | --- |
+| Night Ripple | 月白亮核在左侧显现，蓝青色波峰向外扩开并回旋。圆角内裁切，可调光环直径与显现时长。 | [Animated Night Mode Button](https://dribbble.com/shots/25877566-Animated-Night-Mode-Button) |
+| Subscribe Glow | 激活时点亮莓红表面，反光沿边缘运行并散出微粒。可调点亮时长与粒子亮度。 | [Rive Glowing Interactive Subscribe Button](https://dribbble.com/shots/25687673-Rive-Glowing-Interactive-Subscribe-Button-Animation) |
+| Deploy Glints | 两束反光横向往返，同时转过按钮上下沿。可调光束开角与入光时长。 | [Jhey 的旋光按钮](https://x.com/jh3yy/status/1720595836608872892) |
+
+Spectral Edge 依据 [Sean 的 AI Glow Button](https://x.com/seanaiux/status/2122693663885344982) 分层绘制亮边、近光和扩散光。Prism Orbit 在悬停时显现与光边同相位的柔光，参考 [SVGator 渐变光边按钮](https://www.svgator.com/animation-templates/ui-elements/gradient-border-glow-animated-button-template)。

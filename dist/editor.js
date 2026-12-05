@@ -74,6 +74,7 @@ function paint(button,e,values){
  button.style.setProperty('--lumen-primary',values.primary);
  button.style.setProperty('--lumen-secondary',values.secondary);
  button.style.setProperty('--lumen-speed',values.speed+'s');
+ if(e.revealOnHover && !e.inside)button.style.setProperty('--lumen-extra-glow',values.glow+'px');
  for(const {key,unit} of e.controls)button.style.setProperty('--lumen-'+key,values[key]+unit);
 }
 function changePeriod(next){
@@ -82,23 +83,25 @@ function changePeriod(next){
  const button=$('#sample button');
  const thumb=document.querySelector('.tile[aria-pressed=true] .thumb div')?.firstElementChild;
  const animations=[...button.getAnimations({subtree:true}),...(thumb?.getAnimations({subtree:true})??[])];
- const times=animations.map(animation=>animation.currentTime);
+ const loops=animations.filter(a=>typeof a.animationName==='string');
+ const times=loops.map(animation=>animation.currentTime);
  settings.speed=next;
  button.style.setProperty('--lumen-speed',next+'s');
  thumb?.style.setProperty('--lumen-speed',next+'s');
  // CSS duration edits reinterpret elapsed time from the start. Preserve each
  // layer's phase, including animations with a negative delay proportional to speed.
  getComputedStyle(button).getPropertyValue('--lumen-speed');
- animations.forEach((animation,i)=>{
+ loops.forEach((animation,i)=>{
   if(times[i]!==null)animation.currentTime=times[i]*next/previous;
  });
  persist();
 }
+function outerGlow(){return current.revealOnHover || !settings.glow ? '' : 'drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)'}
 function markup(){
  const template=document.createElement('template');template.innerHTML=current.html;
  const button=template.content.firstElementChild;paint(button,current,settings);
  const wrap=document.createElement('span');wrap.style.display='inline-grid';
- if(settings.glow)wrap.style.filter='drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)';
+ wrap.style.filter=outerGlow();
  wrap.append(button);return wrap;
 }
 function code(){return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'}
@@ -114,9 +117,10 @@ function update(){
    old.querySelector('.lumen-light').replaceWith(next.querySelector('.lumen-light'));
   }
   paint(old,current,settings);
-  old.parentElement.style.filter=settings.glow?'drop-shadow(0 0 '+settings.glow+'px '+settings.primary+'99)':'';
+  old.parentElement.style.filter=outerGlow();
  }
  sample.querySelector('button').toggleAttribute('data-motion-preview',manualPlay);
+ sample.querySelector('button').toggleAttribute('data-hover-preview',current.hover && $('#hoverPreview').getAttribute('aria-pressed')==='true');
  for(const tile of document.querySelectorAll('.tile')){
   const face=tile.querySelector('.thumb div').firstElementChild;
   face.toggleAttribute('data-motion-preview',manualPlay && tile.dataset.id===current.id);
@@ -136,17 +140,22 @@ function specialControls(){
   $('#sliders').append(row);
  }
 }
-function controls(){$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
+function controls(){$('#glow').parentElement.hidden=!!current.inside;$('#hoverPreview').hidden=!current.hover;$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
 function syncThumbnail(){
- const live=$('#sample button').getAnimations({subtree:true});
+ const live=$('#sample button').getAnimations({subtree:true}).filter(a=>a.animationName);
  const thumb=$('.tile[aria-pressed=true] .thumb div')?.firstElementChild;
- thumb?.getAnimations({subtree:true}).forEach((a,i)=>{
+ thumb?.getAnimations({subtree:true}).filter(a=>a.animationName).forEach((a,i)=>{
   if(live[i]?.animationName===a.animationName && live[i].currentTime!==null)a.currentTime=live[i].currentTime;
  });
 }
-function select(e){current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls();syncThumbnail()}
-function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');paint(thumb.firstElementChild,e,cache[e.id]||defaults(e));thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
+function select(e){if(current!==e)$('#hoverPreview').setAttribute('aria-pressed','false');current=e;settings=cache[e.id]??=defaults(e);$('#name').textContent=e.name;$('#desc').textContent=e.description;$('#kind').textContent=e.category;$('#source').href=e.source;$('#dialogCopy').textContent='复制成品代码';document.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===e.id));controls();syncThumbnail()}
+function tiles(){const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);$('#num').textContent=list.length+' 款';$('#presets').replaceChildren();for(const e of list){const b=document.createElement('button');b.className='tile';b.dataset.id=e.id;b.setAttribute('aria-label',e.name);b.innerHTML='<span class="thumb"><div></div></span><span class="tit"></span>';const thumb=b.querySelector('.thumb div');thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');paint(thumb.firstElementChild,e,cache[e.id]||defaults(e));thumb.firstElementChild.toggleAttribute('data-hover-preview',e.hover);thumb.setAttribute('aria-hidden','true');b.lastChild.textContent=e.name;b.onclick=()=>select(e);$('#presets').append(b)}select(list.includes(current)?current:list[0])}
 $('#category').onchange=tiles;
+$('#hoverPreview').onclick=()=>{
+ const on=$('#hoverPreview').getAttribute('aria-pressed')!=='true';
+ $('#hoverPreview').setAttribute('aria-pressed',String(on));
+ $('#sample button').toggleAttribute('data-hover-preview',on);
+};
 for(const k of ['label','primary','secondary','base'])$('#'+k).oninput=e=>{owner(k)[k]=e.target.value;update()};
 $('#reset').onclick=()=>{settings=cache[current.id]=defaults(current);controls()};
 $('#resetFace').onclick=()=>{Object.assign(shared,sharedDefaults);controls()};

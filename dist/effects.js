@@ -9,9 +9,9 @@ const effects = (() => {
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
   const list = [];
-  function add(id, name, category, color, source, description, rules) {
+  function add(id, name, category, color, source, description, rules, interaction) {
     const cls = 'lumen-' + id;
-    const [secondary, speed] = presets[id];
+    const [secondary, speed] = interaction ? [interaction.secondary,interaction.speed] : presets[id];
     // Keep the alpha of translucent palette anchors when colors are edited.
     const palette = new RegExp(secondary + '([a-f0-9]{2})?', 'gi');
     rules = rules.replace(palette, (_, alpha) => alpha
@@ -38,7 +38,9 @@ const effects = (() => {
 .$ .lumen-light::before,.$ .lumen-light::after {box-sizing:border-box;pointer-events:none}
 .$ .lumen-label {position:relative;z-index:2;font:inherit;color:inherit;text-transform:none}
 .$:focus-visible {outline:2px solid white;outline-offset:4px}
-${rules.trim().replaceAll('.$', '.$ .lumen-light')}
+${rules.trim().replaceAll('.$', '.$ .lumen-light').replaceAll('BUTTON', '.$')}
+${interaction?.inside ? '.$:focus-visible{outline-offset:-3px}' : interaction ? '.$ .hs-reveal{filter:drop-shadow(0 0 var(--lumen-extra-glow,0px) color-mix(in srgb,var(--glow) 60%,transparent))}' : ''}
+${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media(hover:hover){.$:hover{--lit:1;--running:running}}\n@media(hover:none){.$:is(:focus,:hover){--lit:1;--running:running}}\n.$:is(:active,:focus-visible,[data-hover-preview]){--lit:1;--running:running}' : ''}
 @media (prefers-reduced-motion: reduce) {
   .$:not([data-motion-preview]), .$:not([data-motion-preview]) *, .$:not([data-motion-preview]) *::after, .$:not([data-motion-preview]) *::before { animation: none !important; transition: none !important; }
 }`.trim().replaceAll('$', cls);
@@ -48,14 +50,16 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
     }[id];
     if (originalLicense) css = '/* '+"MIT License\n\nOWNER\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.".replace('OWNER',originalLicense)+' */\n'+css;
     const study=edgeStudies.ids.includes(id);
-    const surface=study ? edgeStudies.surface(id) : id==='dictation' ? '<i class="lumen-surface"></i>' : '';
+    const surface=interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : id==='dictation' ? '<i class="lumen-surface"></i>' : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
       controls.push({key,title,min,max,initial,unit});
       css += '\n' + rule.replaceAll('@', '.'+cls+' .lumen-light').replaceAll('VALUE', 'var(--lumen-'+key+', '+initial+unit+')');
     }
-    if(study){
+    if(interaction){
+      for(const field of interaction.controls)control(...field);
+    } else if(study){
       control('direction',edgeStudies.ring(id)?'反光角度':'光源方向',0,360,0,'deg','');
       if(edgeStudies.ring(id)){
         control('rim','反光环宽度',.5,4,id==='prismhome'?2.5:1.5,'px','@ .ls-optics {padding:VALUE}');
@@ -79,18 +83,21 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
     } else {
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
-    list.push({ controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
+    list.push({ hover:!!interaction||id==='prism',revealOnHover:!!interaction,inside:!!interaction?.inside,controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
       // The smoke atlas contains 96 poses. Keep at least 15 updates per second.
       maxPeriod:id==='smokepill'?96/15:20 });
   }
-  const sean = 'https://x.com/seanaiux/status/2122693667572064713';
+  const sean = 'https://x.com/seanaiux/status/2122693663885344982';
   const magic = 'https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/';
   const orbit = `
 @property --$-phase { syntax:"<angle>"; inherits:true; initial-value:12deg }
-.$ { --arc:conic-gradient(from var(--$-phase),#24222e 0deg 38deg,var(--glow) 65deg,#fdffec 79deg,#ffab62 89deg,#45323c 102deg,#17161f 118deg 208deg,#6c50ef 229deg,#76cfff 245deg,#fff1cf 252deg,#493239 270deg,#24222e 310deg);border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--arc) border-box;animation:$-orbit var(--speed) linear infinite; }
-.$::before {content:"";position:absolute;z-index:-1;inset:-4px;border:3px solid transparent;border-radius:inherit;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--arc) border-box;filter:blur(4px);opacity:.67}
+.$ { --arc:conic-gradient(from var(--$-phase),#24222e 0deg 38deg,var(--glow) 56deg,#fbffff 65deg,#fffef1 81deg,#f8e79b 86deg,#ffab62 90deg,#b54e63 94deg,#45323c 102deg,#17161f 118deg 208deg,#6c50ef 229deg,#76cfff 238deg,#defcff 244deg,#fff8e9 252deg,#493239 270deg,#24222e 310deg);border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--arc) border-box;animation:$-orbit var(--speed) linear infinite; }
+.$ .sp-aura {position:absolute;inset:-1px;border-radius:inherit;filter:blur(1.6px);opacity:.76}
+.$ .sp-wide {filter:blur(5.5px);opacity:.43}
+.$ .sp-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:1.7px;box-sizing:border-box;background:var(--arc);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
+  for(const h of hoverStudies)add(h.id,h.name,h.category,h.primary,h.source,h.description,h.css,h);
   const studies = [
     ['krakenscatter','Kraken Scatter','Sparkle','#bea8ff','https://x.com/alyx_so/status/2127832748203126931','蓝紫雾光中，远处细亮的粒群随速度变化聚散，近处失焦的气泡在前景掠过。'],
     ['prismhome','Prismatic Refraction','描边光边','#79ddff','https://x.com/tojawuzik/status/2030958608112902316','白金亮斑带着青、黄和暖红色散，沿圆角边缘顺时针流动。'],
@@ -112,8 +119,13 @@ ${rules.trim().replaceAll('.$', '.$ .lumen-light')}
 .$::after{content:"";position:absolute;top:calc(100% - 1.5px);left:calc(var(--lumen-radius) * .35);right:calc(var(--lumen-radius) * .35);height:3px;border-radius:50% / 35%;background:var(--strip);background-size:200% 100%;filter:blur(5px);animation:$-foot var(--speed) linear infinite}
 @keyframes $-flow{to{background-position:0 0,0 0,200% 0}}@keyframes $-foot{to{background-position:200% 0}}`);
   add('prism', 'Prism Orbit', '描边光边', '#ff93da', 'https://x.com/jh3yy/status/1767746216203333857', '多色光点沿封闭边缘旋转，中央保留暗色以衬托光边。', `
-@property --$-angle { syntax:"<angle>"; initial-value:0deg; inherits:false; }
-.$ { border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box, conic-gradient(from var(--$-angle),#7b7cff,#8af4ff,#e4ffac,#ffba76,var(--glow),#7b7cff) border-box; box-shadow:-4px 0 14px #7066ff4a,4px 0 14px #ff639a35; animation:$-orbit var(--speed) linear infinite; }
+@property --$-angle { syntax:"<angle>"; initial-value:0deg; inherits:true; }
+.$ { --orbit-colors:conic-gradient(from var(--$-angle),#7b7cff,#8af4ff,#e4ffac,#ffba76,var(--glow),#7b7cff); border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--orbit-colors) border-box; box-shadow:-4px 0 14px #7066ff4a,4px 0 14px #ff639a35; animation:$-orbit var(--speed) linear infinite; }
+.$ .prism-aura {position:absolute;inset:-2px;border-radius:inherit;filter:blur(3px);opacity:0;transition:opacity .28s ease-out}
+.$ .prism-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:var(--orbit-colors);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+@media(hover:hover){BUTTON:hover .prism-aura {opacity:.82}}
+@media(hover:none){BUTTON:is(:focus,:hover) .prism-aura {opacity:.82}}
+BUTTON:is(:active,:focus-visible,[data-hover-preview]) .prism-aura {opacity:.82}
 @keyframes $-orbit { to { --$-angle:360deg; } }`);
   add('dictation','Transcription Glow','混合光效','#6096ff',
     'https://github.com/saul-dsh/dsh-siri-voice/blob/e1b5bc1aaef3c43f8d02a7220caac6356c760419/client.js',
