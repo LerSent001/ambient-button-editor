@@ -873,4 +873,4 @@ SOFTWARE.
   customElements.get("lumen-voice-pixels") || customElements.define("lumen-voice-pixels", VoicePixels);
 })();
 }
-installLumenVoicePixels();
+if(typeof customElements!=='undefined')installLumenVoicePixels();

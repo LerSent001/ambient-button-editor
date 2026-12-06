@@ -13,12 +13,28 @@
 | HTML + CSS | 将整段粘贴到 HTML 页面。 | 13 款 CSS 动效 |
 | HTML + CSS + JS | 将整段粘贴到允许执行脚本的页面。包含独立渲染器。 | Glass Lens、Smoke Pill、Grain Wave |
 | JavaScript | 保存为 `button.mjs`，导入 `createLumenButton`，用 `container.append(createLumenButton({ onClick }))` 挂载。 | 16 款 |
+| Web Component | 保存为 ES 模块并导入，再使用模块中标注的标签，例如 `<ambient-glasslens label="生成"></ambient-glasslens>`。通过原生 `click` 事件接入业务。 | 16 款 |
+| Agent JSON | 复制当前预设与参数，使用配置中指定版本的生成器还原独立 HTML。 | 16 款 |
 | React (JSX) | 保存为 `LumenButton.jsx`，默认导入，在 React DOM 项目中使用 `<LumenButton onClick={handleClick} />`。 | 16 款 |
 | Vue | 保存为 `LumenButton.vue`，在 Vue 3 项目中导入并使用 `<LumenButton @click="handleClick" />`。 | 16 款 |
 | Swift · WebView | 将 Swift 文件加入 SwiftUI 项目，按文件顶部给出的 frame 挂载 `LumenButton { /* action */ }`。由 WKWebView 离线绘制。 | 13 款 |
 | Java · WebView | 保存为 `LumenButton.java` 并补上项目包名，使用 `new LumenButton(context)` 和 `setOnClickListener`。由 Android System WebView 离线绘制。 | 11 款 |
 
 网页组件共用 CSS、Canvas 或 WebGL 渲染逻辑。React 和 Vue 指浏览器里的组件。移动端测试环境为 iOS 26.4 模拟器和 Android 16 模拟器（System WebView 133）。在这两个环境里，Kraken Scatter、Shield Bloom、Rising Motes 的光源位置偏移，因此这三款只提供网页格式。Android 测试中，Prismatic Refraction 和 Liquid Metal 的圆角光边还出现了断段，菜单也隐藏了这两款的 Java 导出。将网页格式自行放进同一 WebView 仍受该引擎影响。
+
+## 把按钮交给 Agent
+
+设计师在右上角选择 **Agent JSON**，点击复制，把整段 JSON 交给 Agent。可以直接说「按配置里的源码版本生成按钮，再接入我的页面」。配置包含预设、文字、颜色、圆角、节奏和该款的专属参数。
+
+开发者或 Agent 可将配置保存为 `button.json`，取配置中 `source` 指向的仓库版本，在该仓库中执行：
+
+```sh
+node scripts/render-recipe.mjs button.json > button.html
+```
+
+生成器使用 Node 原生模块，仓库就绪后可以离线运行。生成的 HTML 包含所需的 CSS 和该预设使用的渲染器，与编辑器的 HTML 导出共用生成代码。将按钮嵌入现有应用时，给原生 button 绑定业务事件即可。更改渲染算法或参数含义时应发布新的配方版本，以便旧配置能继续还原。
+
+JavaScript 和 Web Component 导出均可直接用浏览器 ES 模块加载。在 Shadow DOM 中调用 JavaScript 工厂时传入 `{ root: shadowRoot }`，原生 Web Component 会自行找到所在的根节点。同一页需要同一预设的两份不同配置时，可从第二份模块导入 `defineLumenButton` 并指定新的标签名。静态站可使用任意静态文件服务器。
 
 ## 本地运行
 
@@ -87,6 +103,6 @@ Spectral Edge 依据 [Sean 的 AI Glow Button](https://x.com/seanaiux/status/212
 
 ## Glass Lens
 
-一层覆盖共享按钮的圆角玻璃。采用 Brooklyn Nicholson 的 [Glassen 0.1.0 光学着色器](https://github.com/OutThisLife/glassen)，保留七次分色采样、倒角和两组镜面高光。按钮用局部流动的折叠光带作为折射输入。玻璃外沿的反射随圆角法线变化，内侧将透射光展开成柔光和彩边；编辑器与独立导出都按实际显示尺寸绘制，文字独立排版。折射和色散的默认值为 190 和 4，对应上游暗色预设。可调整双反光颜色、周期、曲线与圆角。[原帖](https://x.com/imbabybrooklyn/status/2129279745951207654) · [作者的移植说明](https://glassen.mintlify.app/porting)
+一层覆盖共享按钮的圆角玻璃。采用 Brooklyn Nicholson 的 [Glassen 0.1.0 光学着色器](https://github.com/OutThisLife/glassen)，保留七次分色采样、倒角和两组镜面高光。按钮在内沿两处绘制折光，光束沿切线与深度方向错相移动，中心保留底色，默认七秒一轮。玻璃外沿的反射随圆角法线变化，内侧将透射光展开成柔光和彩边；编辑器与独立导出都按实际显示尺寸绘制，文字独立排版。折射和色散的默认值为 190 和 4，对应上游暗色预设。可调整双反光颜色、周期、曲线与圆角。[原帖](https://x.com/imbabybrooklyn/status/2129279745951207654) · [作者的移植说明](https://glassen.mintlify.app/porting)
 
 复制的代码内嵌 WebGL 2 着色器和 MIT 许可，离线可用。WebGL 2 不可用时，CSS 绘制简化玻璃高光。同一页面的多个按钮共用一个 GPU 上下文。

@@ -201,59 +201,25 @@ float orbContentCoverage(vec3 surface, float time) {
   // A dark studio reflection with two folded strips of light. Only this local
   // source is sampled by the lens; the host page and its label remain native.
   float square(float value){return value*value;}
-  // A twisted translucent sheet viewed through the lens. The front and
-  // back rims exchange depth as the sheet turns. Their projected edges
-  // pinch together at a fold and open into a fan further along the sheet.
-  float glassBand(float distance, float width){
-    float u=distance/width;
-    return 1./(1.+u*u);
-  }
-  float glassClock(float t){
-    return t+.36*sin(t-.7)+.12*sin(2.*t+.25);
-  }
   vec4 tap(vec2 uv){
     vec2 p=(uv-.5)*1086./worldHeight;
+    float t=phase*6.2831853;
     float x=p.x/(resolution.x/resolution.y);
-    float t=glassClock(phase*6.2831853);
-    float axis=.20*cos(t+.85)+.066*sin(2.*t-.4);
-    float u=x-axis;
-    // A moving pocket in the rear interface magnifies the same sheet. Its
-    // smooth footprint goes to zero at the lip, including at a square corner.
-    vec2 lensCenter=vec2(axis+.12*cos(t+.56),.11*sin(t-.9));
-    vec2 pocket=(vec2(x,p.y)-lensCenter)/vec2(.148,.305);
-    pocket.x+=.32*pocket.y*cos(t);
-    float lip=length(pocket)-1.;
-    float thickness=1.-smoothstep(.0,1.,dot(pocket,pocket));
-    float power=thickness*(.28+.60*bend/350.);
-    u-=power*.13*pocket.x;
-    p.y-=power*(.24*pocket.y+.085*cos(t));
-    float twist=5.6*u+t+.53*sin(7.*u-t);
-    float spine=.14*sin(6.*u+t)+.13*cos(9.*u-t)-.036;
-    float envelope=exp(-7.5*u*u);
-    float opening=(.08+.22*envelope)*sin(twist);
-    float y=p.y-spine;
-    // The returning face bends towards the viewer. Thickness, visibility
-    // and specular focus all follow the same projected turn.
-    float front=y-opening;
-    float rear=y+.73*opening-.034*cos(twist);
-    float focus=.5+.5*cos(twist-.45);
-    float gleam=envelope*(.25+.75*square(focus));
-    float returnLight=envelope*(.18+.65*square(1.-focus));
-    float width=.012+.021*(1.-focus);
-    float face=gleam*(.66*glassBand(front,width)+.29*glassBand(front,.086));
-    float back=returnLight*(.68*glassBand(rear,.022)+.28*glassBand(rear,.11));
-    float veil=gleam*(.16*glassBand(y-opening*.64,width)
-                      +.10*glassBand(y-opening*.32,width*.84));
-    // A faint internal image of the crease is displaced inside the glass.
-    vec2 keyDirection=vec2(cos(t+.6),sin(t+.6));
-    float glint=clamp(dot(pocket,keyDirection),0.,1.);
-    float rim=glassBand(lip,.058)*(.035+.67*glint*glint);
-    float split=dispersion*.00094*(.25+thickness+gleam);
-    vec3 distances=(front+vec3(-split,0.,split))/(width*.63);
-    vec3 focusColor=1./(1.+distances*distances);
-    vec3 reflection=pearl*(face+veil+rim)+ice*back+
-                    mix(ice,pearl,.75)*focusColor*(.23+.96*power)*gleam;
-    return vec4(baseColor+(1.-baseColor)*(1.-exp(-reflection)),1.);
+    // Overlapping edges of a folded light sheet. They narrow, cross and fan
+    // out together, so their reflected image reads as one continuous surface.
+    float sweep=sin(6.6*x+.30*sin(t)+.15*cos(2.*t+.7));
+    float fold=cos(9.*x-.7*cos(t));
+    float crest=-.40+.038*sweep+.024*fold+.018*cos(t);
+    float foot=.41-.045*sweep+.022*sin(11.*x+.8*cos(t))+.019*sin(t);
+    float a=p.y-crest,b=p.y-foot;
+    float left=exp(-29.*square(x+.34-.045*sin(t)));
+    float right=exp(-34.*square(x-.35-.04*cos(t)));
+    float pleat=.030+.018*fold;
+    float top=left*(.32*exp(-a*a*85.)+.62*exp(-abs(a)*77.)+
+                    .34*exp(-abs(a+pleat)*92.)+.17*exp(-abs(a+2.15*pleat)*74.));
+    float bottom=right*(.36*exp(-b*b*82.)+.80*exp(-abs(b)*70.)+
+                       .36*exp(-abs(b-.07+.052*sweep)*84.));
+    return vec4(baseColor+pearl*top+ice*bottom,1.);
   }
 
   // A second interface at the lip: the curved front surface reflects a wide
@@ -267,38 +233,38 @@ float orbContentCoverage(vec3 surface, float time) {
     float grazing=1.-u;
     vec3 n=vec3(surface.yz*grazing,sqrt(max(0.,1.-grazing*grazing)));
     vec3 reflected=reflect(vec3(0,0,-1),n);
-    float t=glassClock(turn);
-    float sway=sin(t);
-    float beamX=.29*cos(t+.28)+.08*sin(2.*t-.65);
-    float returnX=-.28*cos(t-.64)-.08*sin(2.*t+.4);
-    vec3 key=normalize(vec3(.72*cos(t+.28),-.64,.38+.16*sway));
-    vec3 fill=normalize(vec3(-.71*cos(t-.64),.58,.44-.14*sway));
+    // Two small closed paths on opposite shoulders of the bevel. Tangential
+    // travel and optical depth are a quarter-turn apart.
+    float sway=sin(turn);
+    float depthTurn=cos(turn);
+    vec3 key=normalize(vec3(-.80+.10*sway,-.50,.32));
+    vec3 fill=normalize(vec3(.85,.22+.19*cos(turn),.43));
     float k=max(0.,dot(reflected,key)), f=max(0.,dot(reflected,fill));
-    float left=exp(-13.*square(uv.x-beamX));
-    float right=exp(-17.*square(uv.x-returnX));
+    float left=exp(-9.*square(uv.x+.38-.05*sway));
+    float right=exp(-13.*square(uv.x-.39+.042*sway));
     float edge=exp(-depth/.006);
     float fresnel=edge*(.09+.32*left+.19*right)+.055*pow(grazing,3.);
     vec3 scatter=pearl*left*(.44*pow(k,3.)+.35*pow(k,25.))
                 +ice*right*(.46*pow(f,3.)+.45*pow(f,23.));
     // Dispersion follows the turning inner surface. The three channel peaks
     // overlap in white at the focus and separate along the softer shoulder.
-    float topFace=smoothstep(-.30,.30,-uv.y);
-    float arc=.072+.056*cos(uv.x*11.+uv.y*2.9+t);
-    arc+=.026*sin(uv.y*7.-t)*bend/350.;
-    float delta=dispersion*.0028;
-    float width=.022+.008*cos(uv.x*11.+sway);
+    float flank=uv.x*uv.y;
+    float arc=.050+.027*cos(uv.x*11.+uv.y*2.9+.44*sway)+.009*depthTurn;
+    arc+=.012*sin(uv.y*7.-depthTurn)*bend/350.;
+    float delta=dispersion*.0030;
+    float width=.023+.005*cos(uv.x*11.+sway);
     vec3 distanceToArc=(depth-arc+vec3(-delta,0.,delta))/width;
     vec3 spectrumBand=exp(-distanceToArc*distanceToArc);
-    float shoulder=mix(right*right,left*left,topFace);
+    float shoulder=(left*left+right*right)*smoothstep(-.12,.17,-flank+.045*sway);
     float illumination=.14*left*pow(k,4.)+.25*right*pow(f,4.)+.91*shoulder;
     // A wider transmitted lobe behind the caustic gives depth between the
     // hairline of the front face and the coloured focus on the inner lip.
-    float broad=exp(-square((depth-arc+.012)/.085));
+    float broad=exp(-square((depth-arc+.012)/.053));
     vec3 haze=(.24*broad+.10*exp(-abs(distanceToArc)*.52))*shoulder;
     // The back face echoes the front reflection. The separation opens on the
     // shoulder, then pinches shut, like a folded edge seen through thick glass.
-    float opening=.5+.5*sin(12.*uv.x+3.*uv.y+t);
-    float echoDepth=arc+.018+opening*opening*(.048+.048*bend/350.);
+    float opening=.5+.5*sin(12.*uv.x+3.*uv.y+.9*sway);
+    float echoDepth=arc+.012+opening*opening*(.022+.022*bend/350.);
     float echo=(depth-echoDepth)/(.010+.009*opening);
     vec3 backFace=mix(pearl,ice,.35)*shoulder*opening*
                   (.27*exp(-echo*echo)+.13*exp(-abs(echo)*.32));
@@ -309,7 +275,7 @@ float orbContentCoverage(vec3 surface, float time) {
   void main(){
     float t=phase*6.2831853;
     U[0]=vec4(0,1086.,300.,1800.);
-    U[1]=vec4(1,0,0,1); U[2]=vec4(0,0,0,glassClock(t)-.68);
+    U[1]=vec4(1,0,0,1); U[2]=vec4(0,0,0,-.68+.56*sin(t));
     P[0]=vec4(baseColor,bend);
     P[1]=vec4(dispersion,0,240,60);
     P[2]=vec4(.24,0,.08,1.);
@@ -318,7 +284,10 @@ float orbContentCoverage(vec3 surface, float time) {
     vec4 lens=pixel(p+543.);
     vec3 color=lens.rgb+baseColor*(1.-lens.a);
     vec3 shell=shellLight(p,t);
-    outputColor=vec4(color+(1.-color)*(1.-exp(-shell*1.45)),1.);
+    float depth=max(0.,-shapeField(p).x)/worldHeight;
+    float edgeWeight=1.-smoothstep(.09,.25,depth);
+    vec3 glass=color+(1.-color)*(1.-exp(-shell*1.18));
+    outputColor=vec4(mix(baseColor,glass,.84*edgeWeight),1.);
   }`;
 
   // One GPU context per document, including when several snippets are pasted.
@@ -400,4 +369,4 @@ float orbContentCoverage(vec3 surface, float time) {
   }
   customElements.define('lumen-glass-lens',GlassLens);
 }
-installLumenGlassLens();
+if(typeof customElements!=='undefined')installLumenGlassLens();

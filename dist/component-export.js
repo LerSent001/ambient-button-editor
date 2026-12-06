@@ -26,10 +26,11 @@ function effectRenderer(id) {
 function exportOptions(id) {
   const options=[['web',effectRenderer(id)?'HTML + CSS + JS':'HTML + CSS']];
   if(verifiedComponentPresets.has(id)){
-    options.push(['js','JavaScript'],['react','React (JSX)'],['vue','Vue']);
+    options.push(['js','JavaScript'],['element','Web Component'],['react','React (JSX)'],['vue','Vue']);
   }
   if(verifiedMobilePresets.ios.has(id))options.push(['ios','Swift · WebView']);
   if(verifiedMobilePresets.android.has(id))options.push(['android','Java · WebView']);
+  options.push(['recipe','Agent JSON']);
   return options;
 }
 
@@ -89,13 +90,45 @@ function componentCode(format,wrap,effect) {
       (install?'\n'+renderer+'onMounted('+install.name+');\n':'')+
       '</script>\n\n<template>\n  '+template+'\n</template>\n\n<style>\n'+css+'\n</style>';
   }
-  if(format!=='js')throw Error('Unknown component format: '+format);
-  return renderer+'const css = '+cssLiteral(css)+';\nconst markup = '+sourceString(wrap.outerHTML)+';\n\n'+
-    'export function createLumenButton({ label = '+initial+', onClick } = {}) {\n'+
-    (install?'  '+install.name+'();\n':'')+
-    '  if (!document.querySelector("style[data-lumen-recipe='+effect.id+']")) {\n'+
-    '    const style = document.createElement("style");\n    style.dataset.lumenRecipe = "'+effect.id+'";\n    style.textContent = css;\n    document.head.append(style);\n  }\n'+
-    '  const template = document.createElement("template");\n  template.innerHTML = markup;\n  const element = template.content.firstElementChild;\n'+
-    '  const text = element.querySelector(".lumen-label");\n  text.textContent = text.title = label;\n'+
-    '  if (onClick) element.querySelector("button").addEventListener("click", onClick);\n  return element;\n}';
+  if(format!=='js' && format!=='element')throw Error('Unknown component format: '+format);
+  const setup=renderer+'const css = '+cssLiteral(css)+';\nconst markup = '+sourceString(wrap.outerHTML)+';\n\n'+
+    `function installStyles(root) {
+  const target = root.head || root;
+  if (target.querySelector('style[data-lumen-recipe="${effect.id}"]')) return;
+  const style = document.createElement("style");
+  style.dataset.lumenRecipe = "${effect.id}";
+  style.textContent = css;
+  target.append(style);
+}
+
+export function createLumenButton({ label = ${initial}, onClick, root = document } = {}) {
+  ${install?install.name+'();\n  ':''}installStyles(document);
+  if (root !== document) installStyles(root);
+  const template = document.createElement("template");
+  template.innerHTML = markup;
+  const element = template.content.firstElementChild;
+  const text = element.querySelector(".lumen-label");
+  text.textContent = text.title = label;
+  if (onClick) element.querySelector("button").addEventListener("click", onClick);
+  return element;
+}`;
+  if(format==='js')return setup;
+  return setup+`\n\n// Import this module, then use <ambient-${effect.id}></ambient-${effect.id}>.
+export function defineLumenButton(tag = "ambient-${effect.id}") {
+  if (customElements.get(tag)) return;
+  customElements.define(tag, class extends HTMLElement {
+    static get observedAttributes() { return ["label"]; }
+    connectedCallback() {
+      const root = this.getRootNode();
+      if (this.button) { installStyles(root); return; }
+      this.button = createLumenButton({ label: this.getAttribute("label") ?? ${initial}, root });
+      this.append(this.button);
+    }
+    attributeChangedCallback(name, previous, value) {
+      const text = this.button?.querySelector(".lumen-label");
+      if (text) text.textContent = text.title = value ?? ${initial};
+    }
+  });
+}
+defineLumenButton();`;
 }

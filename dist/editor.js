@@ -4,19 +4,6 @@ style.textContent=effects.map(e=>e.css).join('\n');
 document.head.append(style);
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let current, settings, zoom=200, paused=reducedMotion.matches, manualPlay=false, toastTimer;
-const fields=[
- ['speed','动画周期',.5,20,.01,'s'],
- ['radius','圆角',0,24,1,'px'],
- ['glow','外部光晕',0,24,1,'px'],
- ['size','文字大小',12,28,1,'px']
-];
-const curves={
- default:['默认',null],
- fastStart:['先快后慢','cubic-bezier(.2,.5,.58,.9)'],
- slowStart:['先慢后快','cubic-bezier(.42,.1,.8,.5)'],
- fastMiddle:['两边慢中间快','cubic-bezier(.48,.1,.52,.9)'],
- slowMiddle:['两边快中间慢','cubic-bezier(.16,.52,.84,.48)']
-};
 for(const [key,[title,easing]] of Object.entries(curves)){
  const label=document.createElement('label');label.className='curve-choice';label.dataset.tip=title;
  const input=document.createElement('input');input.type='radio';input.name='easing';input.value=key;input.dataset.label=title;
@@ -36,8 +23,6 @@ const selectionKey=draftPrefix+'selected';
 const lastSelected=readStored(selectionKey);
 const legacy=lastSelected?{}:(readStored('lumen.button-drafts.v1')||{});
 const requested=new URLSearchParams(location.search).get('preset') || lastSelected || legacy.selected;
-const faceDefaults={label:'Generate',base:'#101116',text:'#f5f5f8',focus:'#ffffff',radius:14,size:15};
-const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 // Old drafts stored a different template face on each preset. Recover only intentional edits.
 const oldFaces={
  spectral:['Think with AI',13],horizonlight:['Generate',16],zenith:['Compose',14],silver:['Continue',14],
@@ -47,21 +32,6 @@ const oldFaces={
  capsule:['Thinking',40],swarm:['Press anywhere',12],tesla:['Press anywhere',12],fireworks:['Press anywhere',12]
 };
 const cache=Object.create(null);
-function restore(effect,draft){
- const value=defaults(effect);
- if(!draft || typeof draft!=='object')return value;
- if(typeof draft.label==='string')value.label=draft.label.slice(0,60);
- if(effect.hasCurve && Object.hasOwn(curves,draft.curve))value.curve=draft.curve;
- for(const key of ['base','text','focus','primary','secondary']){
-  if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
- }
- for(const [key,,min,max] of fields){
-  if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,key==='speed'?effect.maxPeriod:max);
- }
- for(const {key,min,max} of effect.controls)if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
- for(const {key} of effect.colors)if(/^#[0-9a-f]{6}$/i.test(draft.colors?.[key]))value.colors[key]=draft.colors[key];
- return value;
-}
 // Old shared appearance has only one identifiable owner: the last selected preset.
 for(const effect of effects){
  const old=legacy.drafts?.[effect.id];
@@ -113,37 +83,14 @@ for(const [key,title,min,max,step,unit] of fields){
   else {settings[key]=value;update()}
  };
 }
-function defaults(e){
- return {...faceDefaults,curve:'default',colors:{},...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
-}
 function paint(button,e,values){
  const label=button.querySelector('.lumen-label');
  label.textContent=values.label;
  label.title=values.label;
- button.style.setProperty('--lumen-radius',values.radius+'px');
- for(const key of ['base','text','focus'])button.style.setProperty('--lumen-'+key,values[key]);
- button.style.fontSize=values.size+'px';
- button.style.setProperty('--lumen-primary',values.primary);
- button.style.setProperty('--lumen-secondary',values.secondary);
- button.style.setProperty('--lumen-speed',values.speed+'s');
- if(e.id==='liquidsend'){
-  const channels=hex=>hex.slice(1).match(/../g).map(c=>parseInt(c,16));
-  const mirror=channels(values.primary),fill=channels(values.secondary);
-  const white=channels(values.colors['paint-ffffff']||'#ffffff');
-  ['r','g','b'].forEach((key,i)=>{
-   button.style.setProperty('--lumen-metal-high-'+key,mirror[i]*.57+white[i]*.43);
-   button.style.setProperty('--lumen-metal-low-'+key,fill[i]*.73+[52,58,67][i]*.27);
-  });
+ for(const [key,value] of Object.entries(buttonStyle(e,values))){
+  if(value===null)button.style.removeProperty(key);
+  else button.style.setProperty(key,value);
  }
- const easing=e.hasCurve && curves[values.curve][1];
- if(easing)button.style.setProperty('--lumen-curve',easing);
- else button.style.removeProperty('--lumen-curve');
- if(e.revealOnHover && !e.inside)button.style.setProperty('--lumen-extra-glow',values.glow+'px');
- for(const {key} of e.colors){
-  if(values.colors[key])button.style.setProperty('--lumen-'+key,values.colors[key]);
-  else button.style.removeProperty('--lumen-'+key);
- }
- for(const {key,unit} of e.controls)button.style.setProperty('--lumen-'+key,values[key]+unit);
 }
 function changePeriod(next){
  const previous=settings.speed;
@@ -161,18 +108,14 @@ function changePeriod(next){
  });
  persist();
 }
-function outerGlow(e=current,v=settings){return e.inside || e.revealOnHover || !v.glow ? '' : 'drop-shadow(0 0 '+v.glow+'px '+(v.colors.halo||v.primary)+'99)'}
 function markup(){
  const template=document.createElement('template');template.innerHTML=current.html;
  const button=template.content.firstElementChild;paint(button,current,settings);
  const wrap=document.createElement('span');wrap.style.display='inline-grid';
- wrap.style.filter=outerGlow();
+ wrap.style.filter=outerGlow(current,settings);
  wrap.append(button);return wrap;
 }
-function code(){
- const install=effectRenderer(current.id);
- return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'+(install?'\n<script>('+install.toString()+')()</script>':'');
-}
+function code(){return recipeHTML(current,settings)}
 function update(){persist();render()}
 function render(){
  const sample=$('#sample'),old=sample.querySelector('button');
@@ -185,7 +128,7 @@ function render(){
    old.querySelector('.lumen-light').replaceWith(next.querySelector('.lumen-light'));
   }
   paint(old,current,settings);
-  old.parentElement.style.filter=outerGlow();
+  old.parentElement.style.filter=outerGlow(current,settings);
  }
  sample.querySelector('button').toggleAttribute('data-motion-preview',manualPlay);
  sample.querySelector('button').toggleAttribute('data-hover-preview',current.hover && $('#hoverPreview').getAttribute('aria-pressed')==='true');
@@ -294,7 +237,8 @@ function syncExportOptions(id){
 }
 function exportCode(){
  if(!exportOptions(current.id).some(([value])=>value===format.value))throw Error('Unsupported export format');
- if(['js','react','vue'].includes(format.value))return componentCode(format.value,markup(),current);
+ if(format.value==='recipe')return JSON.stringify(agentRecipe(current,settings),null,2);
+ if(['js','element','react','vue'].includes(format.value))return componentCode(format.value,markup(),current);
  const snippet=code();
  if(format.value==='web')return snippet;
  const button=$('#sample button');

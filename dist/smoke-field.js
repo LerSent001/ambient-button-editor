@@ -137,4 +137,4 @@ void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(2.*p-
   }
   customElements.define('lumen-smoke-field',SmokeField);
 }
-installLumenSmoke();
+if(typeof customElements!=='undefined')installLumenSmoke();
