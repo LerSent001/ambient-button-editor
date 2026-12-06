@@ -8,8 +8,7 @@ const effects = (() => {
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
   const list = [];
-  // Only paints become controls. Mask values encode coverage, and the smoke
-  // atlas encodes opacity. Recolouring either would change the geometry.
+  // Only paints become controls. Mask values encode coverage.
   const paintNames={
     'fff9fa':'亮核','ffffff':'白色反光','fff3f7':'边缘高光','fff6f7':'上沿亮斑',
     '284cbc':'深层散射','747785':'玻璃边缘','d8e0ff':'玻璃内光','8aa8ff':'烟光外晕',
@@ -74,7 +73,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 }`.trim().replaceAll('$', cls);
     if (source.includes("github.com/magicuidesign/") || id==="deployglints") css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
     const study=edgeStudies.ids.includes(id);
-    const surface=id==='glasslens' ? '<lumen-glass-lens></lumen-glass-lens>' : id==='grainwave' ? '<lumen-voice-pixels></lumen-voice-pixels>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : '';
+    const surface=id==='smokepill' ? '<lumen-smoke-field></lumen-smoke-field>' : id==='glasslens' ? '<lumen-glass-lens></lumen-glass-lens>' : id==='grainwave' ? '<lumen-voice-pixels></lumen-voice-pixels>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
@@ -105,7 +104,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
     } else if(id==='edgetide'){
       control('depth','光区高度',25,90,62,'%','@ .eg-well::before {height:VALUE}');
     } else if(id==='smokepill'){
-      control('density','烟光浓度',20,100,100,'%','@::before {opacity:VALUE}');
+      control('density','烟光浓度',20,100,100,'%','@ lumen-smoke-field {opacity:VALUE}');
     } else if(category==='描边光边'){
       control('stroke','光边宽度',1,5,id==='prism'||id==='comet'?2:1,'px','@ {border-width:VALUE}');
     } else if(id==='lower'){
@@ -114,8 +113,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
     list.push({ hasCurve:rules.includes('var(--lumen-curve,'),hover:!!interaction||id==='prism',revealOnHover:!!interaction,inside:id==='grainwave'||!!interaction?.inside,colors,controls, id, name, category, css, html, source, description, primary:color, secondary, speed,
-      // The smoke atlas contains 96 poses. Keep at least 15 updates per second.
-      maxPeriod:id==='smokepill'?96/15:20 });
+      maxPeriod:20 });
   }
   const sean = 'https://x.com/seanaiux/status/2122693663885344982';
   const magic = 'https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/';
@@ -222,8 +220,10 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
   for(const [id,...recipe] of studies)add(id,...recipe,edgeStudies.css(id));
   add('smokepill','Smoke Pill','内部氛围光','#e3d8c9','https://metalforge.xyz/smokepill','观察 MetalForge 的公开 Smoke Pill 动画重建。暖灰烟丝在玻璃胶囊内翻卷，蓝色底光留在下半部。',`
 .$ {overflow:hidden;border:1px solid #747785;background:radial-gradient(ellipse 80% 60% at 50% 115%,#1d295c,transparent);box-shadow:inset 0 1px 2px #ffffff45,inset 1px -1px 3px #d8e0ff3d,0 0 17px #8aa8ff29}
-.$::before {position:absolute;content:"";inset:0;background:var(--glow);mask-image:url(${smokeMask});mask-size:9600% 100%;mask-repeat:no-repeat;animation:$-curl var(--speed) steps(96,end) infinite}
-@keyframes $-curl{from{mask-position:0% 0}to{mask-position:101.05263158% 0}}`);
+@property --$-phase {syntax:"<number>";inherits:false;initial-value:0}
+.$ lumen-smoke-field {position:absolute;display:block;inset:0;animation:$-curl var(--speed) linear infinite}
+.$ canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
+@keyframes $-curl {to{--$-phase:1}}`);
   add('silver','Silver Trace','描边光边','#eef4ff',magic+'shimmer-button.tsx','暗银轮廓上只有一小束白光绕行，内侧保留玻璃反光。',`
 @property --$-phase {syntax:"<angle>";inherits:false;initial-value:66deg}
 .$ {border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,conic-gradient(from var(--$-phase),#353c4b 0 78%,var(--glow) 94%,#353c4b 99%) border-box;box-shadow:inset 0 -4px 7px #ffffff0d;animation:$-spin var(--speed) var(--lumen-curve,linear) infinite}

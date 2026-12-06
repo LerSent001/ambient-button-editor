@@ -53,6 +53,11 @@ async function checkEffects() {
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
   for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well,.ls-fluid'))layers.push([node,'::before'],[node,'::after']);
   for(const node of button.querySelectorAll('.hs-soft,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
+  const smoke=button.querySelector('lumen-smoke-field');
+  if(smoke){
+   smoke.paintFrame();
+   return smoke.canvas.toDataURL()+'|'+getComputedStyle(smoke).opacity+'|'+getComputedStyle(light).backgroundImage;
+  }
   const glass=button.querySelector('lumen-glass-lens');
   if(glass){
    glass.paintFrame();
@@ -194,6 +199,10 @@ async function checkEffects() {
   document.body.append(frame);await loaded;
   const live=document.querySelector('#sample button');
   const copy=frame.contentDocument.querySelector('button');
+  if(name==='smokepill'){
+   assert(!/data:image|mask-image:url|<video/i.test(snippet),'smoke export contains recorded frames');
+   copy.style.transform='scale('+live.getBoundingClientRect().width/live.offsetWidth+')';
+  }
   if(interactive){
    assert(!copy.hasAttribute('data-hover-preview'),name+' preview state exported');
    copy.setAttribute('data-hover-preview','');

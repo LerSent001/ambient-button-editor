@@ -150,7 +150,7 @@ function markup(){
  wrap.append(button);return wrap;
 }
 function code(){
- const install=current.id==='glasslens'?installLumenGlassLens:current.id==='grainwave'?installLumenVoicePixels:null;
+ const install=current.id==='smokepill'?installLumenSmoke:current.id==='glasslens'?installLumenGlassLens:current.id==='grainwave'?installLumenVoicePixels:null;
  return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'+(install?'\n<script>('+install.toString()+')()</script>':'');
 }
 function update(){

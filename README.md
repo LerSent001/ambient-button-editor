@@ -10,11 +10,11 @@ The editor opens in English. Switch languages with **EN / CN**. Choose an easing
 
 | Target | Use the copied code |
 | --- | --- |
-| Web | Paste the full snippet into your page. Grain Wave and Glass Lens include their offline renderers in an inline script. |
+| Web | Paste the full snippet into your page. Smoke Pill, Grain Wave and Glass Lens include their offline renderers in an inline script. |
 | iOS · SwiftUI | Add the copied Swift file to your target. Use `LumenButton { /* action */ }` with the frame size at the top of the file. A transparent WKWebView renders the embedded button. |
 | Android · Java | Save as `LumenButton.java` and add your app's package declaration. Construct `new LumenButton(context)`, set an `OnClickListener`, and add the view to a layout. The generated size is in dp. |
 
-Each mobile component contains the current HTML and CSS, including any smoke mask. It runs offline inside the system web engine and forwards button activation to the app. Use a current WebKit or Android System WebView. Platform fonts, emoji and device scale can affect individual pixels. The original 14 presets were compiled and exercised on an iOS 26.4 simulator and an Android 16 emulator with System WebView 133.
+Each mobile component contains the current HTML and CSS, and its procedural renderer where applicable. It runs offline inside the system web engine and forwards button activation to the app. Use a current WebKit or Android System WebView. Platform fonts, emoji and device scale can affect individual pixels. The original 14 presets were compiled and exercised on an iOS 26.4 simulator and an Android 16 emulator with System WebView 133.
 
 界面默认英文，可切换中文并记住选择。导出平台在右上角选择。Web 代码可直接粘贴进网页；SwiftUI 和 Android 组件使用内嵌 WebView 在 App 内离线绘制同一款按钮，点击会回调给宿主。演示倍率和编辑器网格不会进入导出结果。
 
@@ -32,13 +32,13 @@ Each mobile component contains the current HTML and CSS, including any smoke mas
 
 测试逐一调整所有预设，从剪贴板读回代码，在空白 iframe 中运行，并比较预览与导出在五个动画时刻的渲染属性。另检查配色、周期、重置、暂停、减少动态效果、草稿恢复、手机参数区与预览同时可见。
 
-运动规律提供「默认」「先快后慢」「先慢后快」「两边慢中间快」「两边快中间慢」。默认沿用各层原本的节奏。支持连续运动的预设可调节曲线，Smoke Pill 使用逐帧烟雾，保留原播放方式。调节周期会保留当前动画进度。连续光效支持 0.5–20 秒，96 帧的 Smoke Pill 支持 0.5–6.4 秒，在上限每秒仍可更新 15 帧。旧草稿超出范围的周期会自动收回到该款的边界。系统开启“减少动态效果”时预览默认静止，可按“播放”检查动画。独立导出继续遵循浏览者的系统偏好。
+运动规律提供「默认」「先快后慢」「先慢后快」「两边慢中间快」「两边快中间慢」。默认沿用各层原本的节奏。支持连续运动的预设可调节曲线，Smoke Pill 按连续相位绘制烟雾。调节周期会保留当前动画进度。动画周期范围为 0.5–20 秒。旧草稿超出范围的周期会自动收回到该款的边界。系统开启“减少动态效果”时预览默认静止，可按“播放”检查动画。独立导出继续遵循浏览者的系统偏好。
 
 专属参数按预设显示。内光可调扩散高度，流光边可调宽度，下沿投光可调扩散半径。参数同时作用于预览、独立导出与本地草稿。
 
 使用同一 Chrome 调试地址运行 `node scripts/verify-pixels.mjs <站点地址>`，逐款比较三个动画时刻下的编辑器按钮截图，以及从剪贴板粘贴到独立网页后的截图。测试统一取景倍率与底色，并在宿主页添加通用按钮及图标样式。每张 300 × 140 图容许单色通道最大 4/255、整张图所有通道差值合计最多 400。
 
-Smoke Pill 根据 MetalForge 公开预览独立重建；烟丝遮罩由 scripts/render-smoke.py 使用 NumPy 与 Pillow 离线生成，复制代码时内嵌，运行时无需外部依赖。
+Smoke Pill 根据 MetalForge 公开预览独立重建；早期版本由项目的 Python 脚本生成 96 帧、单帧 148 × 46 的烟纹遮罩。当前的 smoke-field.js 使用同一组涡流和等值线公式，按显示尺寸逐帧绘制，用像素覆盖范围平滑细烟丝。WebGL 2 不可用时切到 Canvas 2D 计算，同一段渲染代码随导出内嵌。
 
 ## 原帖光效与定向粒子
 
