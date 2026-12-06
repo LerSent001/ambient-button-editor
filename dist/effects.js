@@ -41,6 +41,13 @@ const effects = (() => {
     rules = rules.replaceAll(` ${speed}s `, ' var(--lumen-speed) ');
     const colors=edgeStudies.samples(id);
     rules=exposePaints(rules,colors);
+    if(id==='grainwave'){
+      for(const [key,initial,title] of [
+        ['grain-teal','#28c8be','左端色'],['grain-green','#3cdc82','左翼色'],
+        ['grain-indigo','#5a64ff','左中过渡色'],['grain-violet','#af46ff','中央过渡色'],
+        ['grain-amber','#ff9628','右端色']
+      ])colors.push({key,initial,title});
+    }
     if(id==='liquidsend')colors.push({key:'paint-ffffff',initial:'#ffffff',title:'白色反光'});
     const baseRim=!/\.\$\s*\{[^}]*box-shadow\s*:/.test(rules);
     if(baseRim)colors.push({key:'outline',initial:'#ffffff',title:'基础边线'});
@@ -142,14 +149,11 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
 .$ canvas[hidden]{display:none}
 @keyframes $-reflect {to{--$-phase:1}}`);
-  add('grainwave','Grain Wave','内部氛围光','#ff4678','https://libraries.dev/voice','基于 Voice Glow 的有序抖动颗粒与双层辉光，按四小节节拍起伏。',`
+  add('grainwave','Grain Wave','内部氛围光','#ff4678','https://libraries.dev/voice','基于 Voice Glow 的有序抖动颗粒与双层辉光，随演示语音起伏。',`
 @property --$-phase {syntax:"<number>";inherits:false;initial-value:0}
-@property --$-split {syntax:"<number>";inherits:false;initial-value:0}
 .$ {overflow:hidden}
 .$ lumen-voice-pixels {display:block;position:absolute;inset:0;pointer-events:none;
- --$-split:0;transition:--$-split .26s cubic-bezier(.22,.75,.3,1);animation:$-voice var(--speed) linear infinite}
-.$ lumen-voice-pixels[data-split] {--$-split:1}
-@media(prefers-reduced-motion:reduce){.$ lumen-voice-pixels{transition:none}}
+ animation:$-voice var(--speed) linear infinite}
 .$ canvas {display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .$ canvas:first-child {filter:blur(3.6px) saturate(1.25);opacity:var(--lumen-radiance,60%)}
 @keyframes $-voice {to{--$-phase:1}}`);

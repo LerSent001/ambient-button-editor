@@ -1,7 +1,8 @@
-// Use the original dark Pill / Dither renderer with a beat-driven light field.
+// Use the original dark Pill / Dither renderer with the original demo speech and a three-peak light field.
 import { createPixelState, drawPixels } from './src/pixel';
 import { voicePalettes } from './src/styles';
 import { resolveVoiceDefaults, resolveVoiceStyle } from './src/presets';
+import { demoLevel } from './demo';
 import { parseRgb } from './src/color';
 
 const spec=resolveVoiceDefaults('pill','dark','dither');
@@ -9,14 +10,30 @@ const style=resolveVoiceStyle('pill','dark');
 const originalPalette=voicePalettes.colorful.dark.map(parseRgb);
 const layers={...spec,brightness:style.brightness,glowWidth:spec.glowWidth*spec.scale,
   glowHeight:spec.glowHeight*spec.scale,coreSize:spec.coreSize*spec.scale};
-const config={...spec,layers,theme:'dark',saturation:style.saturation,
+const config={...spec,layers,theme:'dark',saturation:1+(style.saturation-1)*.55,
   pixelDome:0,pixelMagnet:0,pixelDust:0,rangeWidth:1.4,
-  bandWidth:spec.bandWidth*spec.scale,bandColors:{core:'255,255,255',above:'255,70,80',below:'80,140,255'}};
-const tau=2*Math.PI;
-const clamp=x=>Math.max(0,Math.min(1,x));
-function hit(time,period,decay){
-  const age=((time%period)+period)%period;
-  return (1-Math.exp(-age*28))*Math.exp(-age*decay);
+  bandWidth:spec.bandWidth*spec.scale,bandColors:{core:'255,255,255',above:'205,205,205',below:'230,230,230'}};
+// Integrate the source's speech phrase on a periodic timeline. Seeking or
+// changing duration therefore needs no audio permission or live audio clock.
+const hz=120,count=9*hz,envelope=new Float32Array(count);
+let level=0;
+for(let i=0;i<count*2;i++){
+  const target=demoLevel((i%count)/hz);
+  const tau=target>level ? .045 : .16;
+  level+=(target-level)*(1-Math.exp(-1/(hz*tau)));
+  if(i>=count)envelope[i%count]=level;
+}
+function speech(phase,delay){
+  const position=((phase*count-delay*hz)%count+count)%count;
+  const i=Math.floor(position),f=position-i;
+  return envelope[i]*(1-f)+envelope[(i+1)%count]*f;
+}
+const colourKeys=['primary','secondary','grain-violet','grain-green','grain-amber','grain-indigo','grain-teal'];
+const colourPositions=[.66,.27,.53,.11,.95,.40,.015];
+const trailLifetime=420;
+function pathSegment(a,b,time){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  return {ax:a.x,ay:a.y,dx,dy,length2:dx*dx+dy*dy,time};
 }
 
 class VoicePixels extends HTMLElement {
@@ -25,6 +42,8 @@ class VoicePixels extends HTMLElement {
     this.surface=this.lastElementChild;
     this.pixel=createPixelState(this.surface,this.firstElementChild);
     this.lastPaint='';
+    this.trail=[];
+    this.tip=null;
     this.hostButton=this.closest('button.lumen-grainwave');
     if(this.hostButton){
       this.mouseMedia=matchMedia('(any-hover: hover) and (any-pointer: fine)');
@@ -57,8 +76,24 @@ class VoicePixels extends HTMLElement {
     }
     this.merge();
   }
-  pointer=event=>this.toggleAttribute('data-split',event.pointerType==='mouse' && this.mouseMedia.matches);
-  merge=()=>this.removeAttribute('data-split');
+  pointer=event=>{
+    if(event.pointerType!=='mouse' || !this.mouseMedia.matches){
+      this.tip=null;this.trail.length=0;return;
+    }
+    const rect=this.getBoundingClientRect();
+    if(!rect.width || !rect.height)return;
+    const point={x:(event.clientX-rect.left)*this.clientWidth/rect.width,
+      y:(event.clientY-rect.top)*this.clientHeight/rect.height};
+    const now=performance.now();
+    if(this.tip && Math.hypot(point.x-this.tip.x,point.y-this.tip.y)<.45)return;
+    this.trail.push(pathSegment(this.tip||point,point,now));
+    if(this.trail.length>40)this.trail.shift();
+    this.tip=point;
+  };
+  merge=()=>{
+    if(this.tip)this.trail.push(pathSegment(this.tip,this.tip,performance.now()));
+    this.tip=null;
+  };
   tick=()=>{this.paintFrame();this.raf=requestAnimationFrame(this.tick)};
   paintFrame(){
     const w=this.clientWidth,h=this.clientHeight;
@@ -66,38 +101,40 @@ class VoicePixels extends HTMLElement {
     const css=getComputedStyle(this);
     const value=k=>css.getPropertyValue('--lumen-'+k).trim();
     const phase=(Number(value('grainwave-phase'))||0)%1;
-    const split=clamp(Number(value('grainwave-split'))||0);
+    const now=performance.now();
+    while(this.trail.length && now-this.trail[0].time>=trailLifetime)this.trail.shift();
+    const trail=this.trail.map(segment=>({...segment,weight:(1-(now-segment.time)/trailLifetime)**2}));
+    if(this.tip)trail.push({...pathSegment(this.tip,this.tip,now),weight:1});
     const grain=parseFloat(value('grain'))||1;
     const radiance=parseFloat(value('radiance')||'60')/100;
     const radius=Math.min(parseFloat(value('radius'))||0,w/2,h/2);
-    const primary=value('primary'),secondary=value('secondary');
+    const colours=colourKeys.map(value);
     const ratio=Math.min(2,window.devicePixelRatio||1);
-    const key=[w,h,ratio,phase,split,grain,radiance,radius,primary,secondary].join('|');
+    const key=[w,h,ratio,phase,this.trail.length?now:0,this.tip?.x,this.tip?.y,grain,radiance,radius,...colours].join('|');
     if(key===this.lastPaint)return;
     this.lastPaint=key;
-    const beat=phase*16;
-    const kick=hit(beat,2,2.7),snare=hit(beat-1,2,3.8),hat=hit(beat-.5,.5,5.5);
-    // Seven overlapping pools, with quieter bridges between the centre and
-    // the two wings. The original sampler blends their hues at each cell.
-    const centre=.64+.55*kick,wing=.82+.70*snare;
-    const palette=originalPalette.slice();
-    palette[0]=parseRgb(primary)||palette[0];
-    palette[1]=parseRgb(secondary)||palette[1];
-    const level=.42+.38*kick+.22*snare;
+    if(this.colourColumns?.length!==w+1){
+      this.colourColumns=Array.from({length:w+1},(_,x)=>colourPositions.map(position=>
+        Math.exp(-.5*((x/w-position)/.115)**2)));
+    }
+    const palette=colours.map((colour,i)=>parseRgb(colour)||originalPalette[i]);
+    const level=speech(phase,0),left=speech(phase,.095),right=speech(phase,.17);
+    const breath=.055*(1+Math.sin(phase*2*Math.PI));
+    const centre=.43+breath+1.25*level,wingLeft=.46+breath+1.19*left,wingRight=.45+breath+1.18*right;
     const band=Array.from({length:49},(_,i)=>{
       const u=i/48,edge=Math.abs(2*u-1);
       const front=Math.exp(-Math.pow(edge/.32,2));
       const side=Math.exp(-Math.pow((edge-.86)/.22,2));
-      return [u*w,h+1.8-(3.6+2.4*kick)*front-(2.9+2.4*snare)*side];
+      return [u*w,h-.20-(2.4+5.1*level)*front-(1.6+5.2*(u<.5?left:right))*side];
     });
     drawPixels(this.pixel,{...config,palette,pixelSize:grain,pixelGlow:radiance},{
-      cw:w,ch:h,split,radius,
+      cw:w,ch:h,trail,radius,colourColumns:this.colourColumns,
       lobeX:[.51,.17,.71,.055,.916,.36,.85].map(u=>u*w),
-      lobeY:[0,0,1,0,0,2,0],
-      lobeL:[centre,.78*wing,.39+.15*hat,wing,wing,.41+.16*hat,.76*wing],
-      w:1.85*w/164,h:1.66*h/48,maskWidth:1.8,lift:4,cy:0,
-      glow:.61+.18*level,beamX:w/2,hue:8*Math.sin(tau*phase),
-      band,bandAlpha:.64+.18*level,bandSplit:2.8+1.25*hat,
+      lobeY:[0,0,.4,0,0,.5,0],
+      lobeL:[centre,.83*wingLeft,.47+.34*right,wingLeft,wingRight,.49+.36*left,.80*wingRight],
+      w:2.55*w/164,h:1.66*h/48,maskWidth:1.8,lift:4,cy:0,
+      glow:.61+.18*level,beamX:w/2,hue:0,
+      band,bandAlpha:.64+.18*level,bandSplit:2.6+1.8*level,
       level,dt:0,pointer:null,gather:0
     });
   }

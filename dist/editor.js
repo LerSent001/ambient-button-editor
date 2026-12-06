@@ -152,6 +152,11 @@ function render(){
  if($('dialog').open)$('textarea').value=exportCode();
 }
 function paletteControls(){
+ for(const [id,title,grainTitle] of [['primary','主光色','右中光色'],['secondary','辅助色','左中光色']]){
+  const label=$('#'+id).previousElementSibling;
+  label.dataset.i18n=current.id==='grainwave'?grainTitle:title;
+  label.textContent=t(label.dataset.i18n);
+ }
  const panel=$('#palette');panel.replaceChildren();
  for(const entry of current.colors){
   if(entry.sample || (entry.key==='halo' && current.inside))continue;

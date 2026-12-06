@@ -1,9 +1,23 @@
-// Placement is applied after the upstream material is sampled. Each grain
-// keeps its original colour and intensity while opening a gap on hover.
-export function grainX(x,width,split){
-  const u=Math.max(0,Math.min(1-Number.EPSILON,x/width));
-  const bank=Math.floor(u*5),gap=Math.min(width*.038,6)*split;
-  return x+(bank-4*u)*gap;
+// Find the strongest local push from the recent mouse path, in button pixels.
+// The rest positions and sampled colours of distant grains stay untouched.
+export function partGrain(x,y,column,row,trail){
+  let pushX=0,pushY=0,strongest=0;
+  const reach=12;
+  for(const segment of trail){
+    const {ax,ay,dx,dy,length2,weight}=segment;
+    const along=length2?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/length2)):0;
+    const vx=x-(ax+along*dx),vy=y-(ay+along*dy);
+    const distance=Math.hypot(vx,vy);
+    if(distance>=reach)continue;
+    const falloff=1-distance/reach;
+    const force=weight*falloff*falloff*(3-2*falloff);
+    if(force<=strongest)continue;
+    strongest=force;
+    const angle=distance>.05?Math.atan2(vy,vx):(column*2.4+row*1.7);
+    pushX=Math.cos(angle)*7.6*force;
+    pushY=Math.sin(angle)*5.6*force;
+  }
+  return [pushX,pushY];
 }
 
 export function cornerLift(x,width,radius){

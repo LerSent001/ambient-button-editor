@@ -25,9 +25,18 @@ SOFTWARE.
 */
 (() => {
   // grain-geometry.js
-  function grainX(x, width, split) {
-    let u = Math.max(0, Math.min(1 - Number.EPSILON, x / width)), bank = Math.floor(u * 5), gap = Math.min(width * 0.038, 6) * split;
-    return x + (bank - 4 * u) * gap;
+  function partGrain(x, y, column, row, trail) {
+    let pushX = 0, pushY = 0, strongest = 0, reach = 12;
+    for (let segment of trail) {
+      let { ax, ay, dx, dy, length2, weight } = segment, along = length2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length2)) : 0, vx = x - (ax + along * dx), vy = y - (ay + along * dy), distance = Math.hypot(vx, vy);
+      if (distance >= reach) continue;
+      let falloff = 1 - distance / reach, force = weight * falloff * falloff * (3 - 2 * falloff);
+      if (force <= strongest) continue;
+      strongest = force;
+      let angle = distance > 0.05 ? Math.atan2(vy, vx) : column * 2.4 + row * 1.7;
+      pushX = Math.cos(angle) * 7.6 * force, pushY = Math.sin(angle) * 5.6 * force;
+    }
+    return [pushX, pushY];
   }
   function cornerLift(x, width, radius) {
     let dx = Math.max(0, radius - Math.min(x, width - x));
@@ -230,7 +239,7 @@ SOFTWARE.
   };
 
   // src/pixel.ts
-  var DPR_MAX = 2, DITHER_CELL = 3.2, DITHER_LEVELS = 6;
+  var DPR_MAX = 2, DITHER_CELL = 3.2, DITHER_LEVELS = 12;
   function hash(c, r) {
     let h = Math.imul(c, 668265261) ^ Math.imul(r, 374761393);
     return h = Math.imul(h ^ h >>> 15, 2246822507), h ^= h >>> 13, (h >>> 0) / 4294967296;
@@ -285,7 +294,8 @@ SOFTWARE.
       travelV: 0
     };
   }
-  var LOBES = voiceLobes.length, lobeRgb = new Float32Array(LOBES * 3), lobeIrx = new Float32Array(LOBES), lobeIry = new Float32Array(LOBES), weights = new Float32Array(LOBES), hues = new Float32Array(LOBES), HUE_REACH = 0.62, HUE_VIVID = 1.35, bandRgb = new Float32Array(9), bandX0 = 0, bandStep = 1, bandYs = new Float32Array(0), bandLen = 0, bandAlpha = 0, bandSigma = 1, bandDy = 0, bandEnds = 0.18, bandV = 0, bandPull = new Float32Array(3), ditherBand = /* @__PURE__ */ new Map(), ditherStyle = () => "", BAND_GLOW_MIN = 0.12, BAND_GLOW_PASSES = 2, BAND_GROW = 0.6, BAND_PULL = 2.5;
+  var LOBES = voiceLobes.length, lobeRgb = new Float32Array(LOBES * 3), lobeIrx = new Float32Array(LOBES), lobeIry = new Float32Array(LOBES), weights = new Float32Array(LOBES), hues = new Float32Array(LOBES);
+  var HUE_VIVID = 1.35, bandRgb = new Float32Array(9), bandX0 = 0, bandStep = 1, bandYs = new Float32Array(0), bandLen = 0, bandAlpha = 0, bandSigma = 1, bandDy = 0, bandEnds = 0.18, bandV = 0, bandPull = new Float32Array(3), ditherBand = /* @__PURE__ */ new Map(), ditherStyle = () => "", BAND_GLOW_MIN = 0.12, BAND_GLOW_PASSES = 2, BAND_GROW = 0.6, BAND_PULL = 2.5;
   function hueMatrix(deg) {
     let a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     return [
@@ -343,10 +353,10 @@ SOFTWARE.
     return 1 + domeK * u * u;
   }
   function lobeField(x, y, f, fade) {
-    let dark = 1, dome = domeAt(x);
+    let dark = 1, dome = domeAt(x), column = Math.max(0, Math.min(f.colourColumns.length - 1, Math.round(x)));
     for (let i = 0; i < LOBES; i++) {
       let dx = (x - f.lobeX[i]) * lobeIrx[i], dy = (y - (f.ch + f.lobeY[i])) * lobeIry[i] * dome, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) / fade, v = d < 1 ? 1 - d : 0;
-      weights[i] = v, hues[i] = f.lobeL[i] > 0.01 ? Math.exp(-d2 / (HUE_REACH * HUE_REACH)) * Math.min(1, f.lobeL[i]) : 0, dark *= 1 - v * 0.92;
+      weights[i] = v, hues[i] = f.colourColumns[column][i], dark *= 1 - v * 0.92;
     }
     return 1 - dark;
   }
@@ -445,14 +455,14 @@ SOFTWARE.
     }
   }
   var DUST_MIN_V = 0.3;
-  function dustBegin(st, cols, rows, dt, tau2) {
+  function dustBegin(st, cols, rows, dt, tau) {
     let n = cols * rows;
     if (st.dust.length !== n || st.dustCols !== cols) {
       st.dust = new Float32Array(n), st.dustC = new Int32Array(n), st.dustCols = cols, st.dustAny = !1;
       return;
     }
     if (!st.dustAny || dt <= 0) return;
-    let k = tau2 > 0 ? Math.exp(-dt / tau2) : 0, d = st.dust, any = !1;
+    let k = tau > 0 ? Math.exp(-dt / tau) : 0, d = st.dust, any = !1;
     for (let i = 0; i < n; i++)
       d[i] <= 0 || (d[i] *= k, d[i] < 0.02 ? d[i] = 0 : any = !0);
     st.dustAny = any;
@@ -512,7 +522,7 @@ SOFTWARE.
       let y = y0 + (r + 0.5) * cell;
       if (y + cell < top) break;
       for (let c = 0; c < cols; c++) {
-        let x = x0 + (c + 0.5) * cell, m = r * cols + c, [ox, oy] = magnetCell(st, mf, m, c, r, x, y), dxp = grainX(x + ox, cw, f.split), dyp = y + oy - cornerLift(dxp, cw, f.radius), raw = 1 - (1 - sample(x, y, f, fade, mrx, mry) * presence) * (1 - bandV);
+        let x = x0 + (c + 0.5) * cell, m = r * cols + c, [ox, oy] = magnetCell(st, mf, m, c, r, x, y), floorY = y + oy - cornerLift(x, cw, f.radius), offset = f.trail.length ? partGrain(x, floorY, c, r, f.trail) : null, dxp = x + ox + (offset ? offset[0] : 0), dyp = floorY + (offset ? offset[1] : 0), raw = 1 - (1 - sample(x, y, f, fade, mrx, mry) * presence) * (1 - bandV);
         if (raw <= 4e-3) {
           dustDraw(ctx, st, m, c, r, x, y, dustSize);
           continue;
@@ -757,6 +767,13 @@ SOFTWARE.
     return theme === "light" && (typePreset.reach === void 0 && (themeOverrides.reach = 1.8), typePreset.spread === void 0 && (themeOverrides.spread = 0.8), typePreset.coreLight === void 0 && (themeOverrides.coreLight = 1.8)), { ...voiceDefaults, ...themeOverrides, ...typePreset, ...theme === "light" ? lightTypeOverrides[type] : void 0 };
   }
 
+  // demo.ts
+  function demoLevel(t) {
+    if (t % 9 > 6.6) return 0;
+    let syllable = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 3.1), word = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 0.55 + 1), rough = 0.86 + 0.14 * Math.sin(t * 23.7), v = Math.pow(syllable, 1.6) * (0.5 + 0.5 * word) * rough;
+    return Math.min(1, v * 1.05);
+  }
+
   // button.js
   var spec = resolveVoiceDefaults("pill", "dark", "dither"), style = resolveVoiceStyle("pill", "dark"), originalPalette = voicePalettes.colorful.dark.map(parseRgb), layers = {
     ...spec,
@@ -768,64 +785,90 @@ SOFTWARE.
     ...spec,
     layers,
     theme: "dark",
-    saturation: style.saturation,
+    saturation: 1 + (style.saturation - 1) * 0.55,
     pixelDome: 0,
     pixelMagnet: 0,
     pixelDust: 0,
     rangeWidth: 1.4,
     bandWidth: spec.bandWidth * spec.scale,
-    bandColors: { core: "255,255,255", above: "255,70,80", below: "80,140,255" }
-  }, tau = 2 * Math.PI, clamp = (x) => Math.max(0, Math.min(1, x));
-  function hit(time, period, decay) {
-    let age = (time % period + period) % period;
-    return (1 - Math.exp(-age * 28)) * Math.exp(-age * decay);
+    bandColors: { core: "255,255,255", above: "205,205,205", below: "230,230,230" }
+  }, hz = 120, count = 9 * hz, envelope = new Float32Array(count), level = 0;
+  for (let i = 0; i < count * 2; i++) {
+    let target = demoLevel(i % count / hz), tau = target > level ? 0.045 : 0.16;
+    level += (target - level) * (1 - Math.exp(-1 / (hz * tau))), i >= count && (envelope[i % count] = level);
+  }
+  function speech(phase, delay) {
+    let position = ((phase * count - delay * hz) % count + count) % count, i = Math.floor(position), f = position - i;
+    return envelope[i] * (1 - f) + envelope[(i + 1) % count] * f;
+  }
+  var colourKeys = ["primary", "secondary", "grain-violet", "grain-green", "grain-amber", "grain-indigo", "grain-teal"], colourPositions = [0.66, 0.27, 0.53, 0.11, 0.95, 0.4, 0.015], trailLifetime = 420;
+  function pathSegment(a, b, time) {
+    let dx = b.x - a.x, dy = b.y - a.y;
+    return { ax: a.x, ay: a.y, dx, dy, length2: dx * dx + dy * dy, time };
   }
   var VoicePixels = class extends HTMLElement {
     connectedCallback() {
-      this.firstElementChild || this.append(document.createElement("canvas"), document.createElement("canvas")), this.surface = this.lastElementChild, this.pixel = createPixelState(this.surface, this.firstElementChild), this.lastPaint = "", this.hostButton = this.closest("button.lumen-grainwave"), this.hostButton && (this.mouseMedia = matchMedia("(any-hover: hover) and (any-pointer: fine)"), this.hostButton.addEventListener("pointerenter", this.pointer), this.hostButton.addEventListener("pointermove", this.pointer), this.hostButton.addEventListener("pointerdown", this.pointer), this.hostButton.addEventListener("pointerleave", this.merge), this.hostButton.addEventListener("pointercancel", this.merge), this.mouseMedia.addEventListener("change", this.merge), window.addEventListener("blur", this.merge)), this.observer = new IntersectionObserver((entries) => {
+      this.firstElementChild || this.append(document.createElement("canvas"), document.createElement("canvas")), this.surface = this.lastElementChild, this.pixel = createPixelState(this.surface, this.firstElementChild), this.lastPaint = "", this.trail = [], this.tip = null, this.hostButton = this.closest("button.lumen-grainwave"), this.hostButton && (this.mouseMedia = matchMedia("(any-hover: hover) and (any-pointer: fine)"), this.hostButton.addEventListener("pointerenter", this.pointer), this.hostButton.addEventListener("pointermove", this.pointer), this.hostButton.addEventListener("pointerdown", this.pointer), this.hostButton.addEventListener("pointerleave", this.merge), this.hostButton.addEventListener("pointercancel", this.merge), this.mouseMedia.addEventListener("change", this.merge), window.addEventListener("blur", this.merge)), this.observer = new IntersectionObserver((entries) => {
         cancelAnimationFrame(this.raf), entries.at(-1).isIntersecting && this.isConnected && this.tick();
       }), this.observer.observe(this), this.paintFrame();
     }
     disconnectedCallback() {
       this.observer.disconnect(), cancelAnimationFrame(this.raf), this.hostButton && (this.hostButton.removeEventListener("pointerenter", this.pointer), this.hostButton.removeEventListener("pointermove", this.pointer), this.hostButton.removeEventListener("pointerdown", this.pointer), this.hostButton.removeEventListener("pointerleave", this.merge), this.hostButton.removeEventListener("pointercancel", this.merge), this.mouseMedia.removeEventListener("change", this.merge), window.removeEventListener("blur", this.merge)), this.merge();
     }
-    pointer = (event) => this.toggleAttribute("data-split", event.pointerType === "mouse" && this.mouseMedia.matches);
-    merge = () => this.removeAttribute("data-split");
+    pointer = (event) => {
+      if (event.pointerType !== "mouse" || !this.mouseMedia.matches) {
+        this.tip = null, this.trail.length = 0;
+        return;
+      }
+      let rect = this.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      let point = {
+        x: (event.clientX - rect.left) * this.clientWidth / rect.width,
+        y: (event.clientY - rect.top) * this.clientHeight / rect.height
+      }, now = performance.now();
+      this.tip && Math.hypot(point.x - this.tip.x, point.y - this.tip.y) < 0.45 || (this.trail.push(pathSegment(this.tip || point, point, now)), this.trail.length > 40 && this.trail.shift(), this.tip = point);
+    };
+    merge = () => {
+      this.tip && this.trail.push(pathSegment(this.tip, this.tip, performance.now())), this.tip = null;
+    };
     tick = () => {
       this.paintFrame(), this.raf = requestAnimationFrame(this.tick);
     };
     paintFrame() {
       let w = this.clientWidth, h = this.clientHeight;
       if (!w || !h || !this.pixel) return;
-      let css = getComputedStyle(this), value = (k) => css.getPropertyValue("--lumen-" + k).trim(), phase = (Number(value("grainwave-phase")) || 0) % 1, split = clamp(Number(value("grainwave-split")) || 0), grain = parseFloat(value("grain")) || 1, radiance = parseFloat(value("radiance") || "60") / 100, radius = Math.min(parseFloat(value("radius")) || 0, w / 2, h / 2), primary = value("primary"), secondary = value("secondary"), ratio = Math.min(2, window.devicePixelRatio || 1), key = [w, h, ratio, phase, split, grain, radiance, radius, primary, secondary].join("|");
+      let css = getComputedStyle(this), value = (k) => css.getPropertyValue("--lumen-" + k).trim(), phase = (Number(value("grainwave-phase")) || 0) % 1, now = performance.now();
+      for (; this.trail.length && now - this.trail[0].time >= trailLifetime; ) this.trail.shift();
+      let trail = this.trail.map((segment) => ({ ...segment, weight: (1 - (now - segment.time) / trailLifetime) ** 2 }));
+      this.tip && trail.push({ ...pathSegment(this.tip, this.tip, now), weight: 1 });
+      let grain = parseFloat(value("grain")) || 1, radiance = parseFloat(value("radiance") || "60") / 100, radius = Math.min(parseFloat(value("radius")) || 0, w / 2, h / 2), colours = colourKeys.map(value), ratio = Math.min(2, window.devicePixelRatio || 1), key = [w, h, ratio, phase, this.trail.length ? now : 0, this.tip?.x, this.tip?.y, grain, radiance, radius, ...colours].join("|");
       if (key === this.lastPaint) return;
-      this.lastPaint = key;
-      let beat = phase * 16, kick = hit(beat, 2, 2.7), snare = hit(beat - 1, 2, 3.8), hat = hit(beat - 0.5, 0.5, 5.5), centre = 0.64 + 0.55 * kick, wing = 0.82 + 0.7 * snare, palette = originalPalette.slice();
-      palette[0] = parseRgb(primary) || palette[0], palette[1] = parseRgb(secondary) || palette[1];
-      let level = 0.42 + 0.38 * kick + 0.22 * snare, band = Array.from({ length: 49 }, (_, i) => {
+      this.lastPaint = key, this.colourColumns?.length !== w + 1 && (this.colourColumns = Array.from({ length: w + 1 }, (_, x) => colourPositions.map((position) => Math.exp(-0.5 * ((x / w - position) / 0.115) ** 2))));
+      let palette = colours.map((colour, i) => parseRgb(colour) || originalPalette[i]), level2 = speech(phase, 0), left = speech(phase, 0.095), right = speech(phase, 0.17), breath = 0.055 * (1 + Math.sin(phase * 2 * Math.PI)), centre = 0.43 + breath + 1.25 * level2, wingLeft = 0.46 + breath + 1.19 * left, wingRight = 0.45 + breath + 1.18 * right, band = Array.from({ length: 49 }, (_, i) => {
         let u = i / 48, edge = Math.abs(2 * u - 1), front = Math.exp(-Math.pow(edge / 0.32, 2)), side = Math.exp(-Math.pow((edge - 0.86) / 0.22, 2));
-        return [u * w, h + 1.8 - (3.6 + 2.4 * kick) * front - (2.9 + 2.4 * snare) * side];
+        return [u * w, h - 0.2 - (2.4 + 5.1 * level2) * front - (1.6 + 5.2 * (u < 0.5 ? left : right)) * side];
       });
       drawPixels(this.pixel, { ...config, palette, pixelSize: grain, pixelGlow: radiance }, {
         cw: w,
         ch: h,
-        split,
+        trail,
         radius,
+        colourColumns: this.colourColumns,
         lobeX: [0.51, 0.17, 0.71, 0.055, 0.916, 0.36, 0.85].map((u) => u * w),
-        lobeY: [0, 0, 1, 0, 0, 2, 0],
-        lobeL: [centre, 0.78 * wing, 0.39 + 0.15 * hat, wing, wing, 0.41 + 0.16 * hat, 0.76 * wing],
-        w: 1.85 * w / 164,
+        lobeY: [0, 0, 0.4, 0, 0, 0.5, 0],
+        lobeL: [centre, 0.83 * wingLeft, 0.47 + 0.34 * right, wingLeft, wingRight, 0.49 + 0.36 * left, 0.8 * wingRight],
+        w: 2.55 * w / 164,
         h: 1.66 * h / 48,
         maskWidth: 1.8,
         lift: 4,
         cy: 0,
-        glow: 0.61 + 0.18 * level,
+        glow: 0.61 + 0.18 * level2,
         beamX: w / 2,
-        hue: 8 * Math.sin(tau * phase),
+        hue: 0,
         band,
-        bandAlpha: 0.64 + 0.18 * level,
-        bandSplit: 2.8 + 1.25 * hat,
-        level,
+        bandAlpha: 0.64 + 0.18 * level2,
+        bandSplit: 2.6 + 1.8 * level2,
+        level: level2,
         dt: 0,
         pointer: null,
         gather: 0

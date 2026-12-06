@@ -114,18 +114,30 @@ async function checkEffects() {
    if(name==='grainwave'){
     const pixels=live.querySelector('lumen-voice-pixels');
     assert(pixels?.querySelectorAll('canvas').length===2,'missing dither or halo canvas');
-    const joined=snapshots(live,period*.25);
+    const time=period*.25;
+    const pigments=[...document.querySelectorAll('#primary,#secondary,#palette input[data-paint^="grain-"]')];
+    assert(pigments.length===7,'expected seven editable grain colours');
+    for(const swatch of pigments){
+     const original=swatch.value,before=snapshots(live,time);
+     swatch.value='#dfcf12';swatch.dispatchEvent(new Event('input'));
+     assert(snapshots(live,time)!==before,'inactive pigment: '+(swatch.dataset.paint||swatch.id));
+     swatch.value=original;swatch.dispatchEvent(new Event('input'));
+    }
+    const joined=snapshots(live,time);
+    const box=pixels.getBoundingClientRect();
+    const point=(type,u,v)=>new PointerEvent('pointermove',{pointerType:type,clientX:box.left+u*box.width,clientY:box.top+v*box.height});
     if(matchMedia('(any-hover:hover) and (any-pointer:fine)').matches){
-     live.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));
-     await new Promise(r=>setTimeout(r,320));
-     assert(pixels.hasAttribute('data-split') && snapshots(live,period*.25)!==joined,'mouse did not split grain wave');
+     live.dispatchEvent(point('mouse',.3,.1));
+     assert(snapshots(live,time)===joined,'hover over empty face moved grains');
+     live.dispatchEvent(point('mouse',.3,.95));
+     assert(snapshots(live,time)!==joined,'nearby grains did not part');
      live.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));
-     await new Promise(r=>setTimeout(r,320));
-     assert(snapshots(live,period*.25)===joined,'grain wave did not rejoin');
+     await new Promise(r=>setTimeout(r,500));
+     assert(snapshots(live,time)===joined,'grain trail did not settle');
     }
     for(const type of ['touch','pen']){
-     live.dispatchEvent(new PointerEvent('pointerenter',{pointerType:type}));
-     assert(!pixels.hasAttribute('data-split'),type+' activated grain split');
+     live.dispatchEvent(point(type,.5,.96));
+     assert(snapshots(live,time)===joined,type+' activated grain separation');
     }
     assert(new Set([0,.19,.57,.81].map(phase=>snapshots(live,phase*period))).size===4,'dither field did not evolve');
    }
