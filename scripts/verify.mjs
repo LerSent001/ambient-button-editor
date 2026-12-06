@@ -114,6 +114,19 @@ async function checkEffects() {
    if(name==='grainwave'){
     const pixels=live.querySelector('lumen-voice-pixels');
     assert(pixels?.querySelectorAll('canvas').length===2,'missing dither or halo canvas');
+    const joined=snapshots(live,period*.25);
+    if(matchMedia('(any-hover:hover) and (any-pointer:fine)').matches){
+     live.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));
+     await new Promise(r=>setTimeout(r,320));
+     assert(pixels.hasAttribute('data-split') && snapshots(live,period*.25)!==joined,'mouse did not split grain wave');
+     live.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));
+     await new Promise(r=>setTimeout(r,320));
+     assert(snapshots(live,period*.25)===joined,'grain wave did not rejoin');
+    }
+    for(const type of ['touch','pen']){
+     live.dispatchEvent(new PointerEvent('pointerenter',{pointerType:type}));
+     assert(!pixels.hasAttribute('data-split'),type+' activated grain split');
+    }
     assert(new Set([0,.19,.57,.81].map(phase=>snapshots(live,phase*period))).size===4,'dither field did not evolve');
    }
    for(const a of live.getAnimations({subtree:true}))a.play();

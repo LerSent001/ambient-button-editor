@@ -9,16 +9,12 @@ here = Path(__file__).resolve().parent
 with tempfile.TemporaryDirectory() as tmp:
     dst = Path(tmp)
     shutil.copytree(root/'packages/voice-glow/src', dst/'src')
-    driver = dst/'src/voiceDriver.ts'
-    with driver.open('a') as fp:
-        fp.write('\nexport { bandPoints, edgeEnvelope, shape, follow, pingPong };\n')
-    demo = (root/'sites/home/src/examples/voice-mocks.tsx').read_text()
-    start = demo.index('export function demoLevel(')
-    (dst/'demo.ts').write_text(demo[start:demo.index('\n}',start)+2])
+    with (dst/'src/pixel.ts').open('a') as fp:
+        fp.write('\nexport { BAYER, hash, DPR_MAX, GLOW_DOWNSCALE };\n')
     shutil.copy(here/'button.js', dst/'button.js')
     subprocess.run([sys.argv[2], 'button.js', '--bundle', '--format=iife', '--target=es2022',
                     '--minify-syntax','--outfile=bundle.js'], cwd=dst, check=True)
     license = (root/'packages/voice-glow/LICENSE').read_text().strip()
     body = (dst/'bundle.js').read_text()
-    result = 'function installLumenVoicePixels(){\nif(customElements.get("lumen-voice-pixels"))return;\n/* Voice Glow '+rev+'\n'+license+'\n*/\n'+body+'}\ninstallLumenVoicePixels();\n'
+    result = 'function installLumenVoicePixels(){\nif(customElements.get("lumen-voice-pixels"))return;\n/* Voice Glow '+rev+'\n'+license+'\n*/\n'+body+'}\nif(typeof customElements!=="undefined")installLumenVoicePixels();\n'
     (here.parent.parent/'dist/voice-pixels.js').write_text(result)
