@@ -6,16 +6,6 @@ const verifiedComponentPresets = new Set([
   'silver','lower','prism','comet'
 ]);
 
-// Snapshot and motion checks on WKWebView 26.4 and Android System WebView 133.
-// The three directional fields drift on both. Android also loses the curved
-// segments of the prismatic and metal tracks. Add targets after a render check.
-const verifiedMobilePresets = {
-  ios: new Set(['spectral','glasslens','grainwave','edgetide','subscribeglow','deployglints',
-    'prismhome','liquidsend','smokepill','silver','lower','prism','comet']),
-  android: new Set(['spectral','glasslens','grainwave','edgetide','subscribeglow','deployglints',
-    'smokepill','silver','lower','prism','comet'])
-};
-
 function effectRenderer(id) {
   if(id==='smokepill')return installLumenSmoke;
   if(id==='glasslens')return installLumenGlassLens;
@@ -26,10 +16,8 @@ function effectRenderer(id) {
 function exportOptions(id) {
   const options=[['web',effectRenderer(id)?'HTML + CSS + JS':'HTML + CSS']];
   if(verifiedComponentPresets.has(id)){
-    options.push(['js','JavaScript'],['element','Web Component'],['react','React (JSX)'],['vue','Vue']);
+    options.push(['element','Web Component'],['react','React (JSX)'],['vue','Vue']);
   }
-  if(verifiedMobilePresets.ios.has(id))options.push(['ios','Swift · WebView']);
-  if(verifiedMobilePresets.android.has(id))options.push(['android','Java · WebView']);
   options.push(['recipe','Agent JSON']);
   return options;
 }
@@ -90,7 +78,7 @@ function componentCode(format,wrap,effect) {
       (install?'\n'+renderer+'onMounted('+install.name+');\n':'')+
       '</script>\n\n<template>\n  '+template+'\n</template>\n\n<style>\n'+css+'\n</style>';
   }
-  if(format!=='js' && format!=='element')throw Error('Unknown component format: '+format);
+  if(format!=='element')throw Error('Unknown component format: '+format);
   const setup=renderer+'const css = '+cssLiteral(css)+';\nconst markup = '+sourceString(wrap.outerHTML)+';\n\n'+
     `function installStyles(root) {
   const target = root.head || root;
@@ -112,7 +100,6 @@ export function createLumenButton({ label = ${initial}, onClick, root = document
   if (onClick) element.querySelector("button").addEventListener("click", onClick);
   return element;
 }`;
-  if(format==='js')return setup;
   return setup+`\n\n// Import this module, then use <ambient-${effect.id}></ambient-${effect.id}>.
 export function defineLumenButton(tag = "ambient-${effect.id}") {
   if (customElements.get(tag)) return;

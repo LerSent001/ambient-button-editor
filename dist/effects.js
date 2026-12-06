@@ -41,12 +41,22 @@ const effects = (() => {
     rules = rules.replaceAll(` ${speed}s `, ' var(--lumen-speed) ');
     const colors=edgeStudies.samples(id);
     rules=exposePaints(rules,colors);
+    // Accent stops follow the corresponding theme until individually overridden.
+    const themeStops={
+      grainwave:[['grain-violet','grain-amber'],['grain-teal','grain-green','grain-indigo']],
+      lower:[['paint-9385ff'],['paint-ffc1cb']],
+      prism:[['paint-ffba76','paint-ff639a'],['paint-7b7cff','paint-e4ffac','paint-7066ff']],
+      spectral:[['paint-76cfff','paint-6c50ef'],['paint-f8e79b','paint-b54e63']]
+    };
     if(id==='grainwave'){
       for(const [key,initial,title] of [
         ['grain-teal','#28c8be','左端色'],['grain-green','#3cdc82','左翼色'],
         ['grain-indigo','#5a64ff','左中过渡色'],['grain-violet','#af46ff','中央过渡色'],
         ['grain-amber','#ff9628','右端色']
       ])colors.push({key,initial,title});
+    }
+    for(const [index,keys] of (themeStops[id]||[]).entries()){
+      for(const entry of colors)if(keys.includes(entry.key))entry.theme=index===0?'primary':'secondary';
     }
     if(id==='liquidsend')colors.push({key:'paint-ffffff',initial:'#ffffff',title:'白色反光'});
     const baseRim=!/\.\$\s*\{[^}]*box-shadow\s*:/.test(rules);
@@ -79,6 +89,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
   .$:not([data-motion-preview]), .$:not([data-motion-preview]) *, .$:not([data-motion-preview]) *::after, .$:not([data-motion-preview]) *::before { animation: none !important; transition: none !important; }
 }`.trim().replaceAll('$', cls);
     if (source.includes("github.com/magicuidesign/") || id==="deployglints") css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
+    if(id==='shieldbloom')css="/* The MIT License\n\nCopyright (c) 2010-2012 Tween.js authors.\n\nEasing equations Copyright (c) 2001 Robert Penner http://robertpenner.com/easing/\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE. */\n"+css;
     const study=edgeStudies.ids.includes(id);
     const surface=id==='smokepill' ? '<lumen-smoke-field></lumen-smoke-field>' : id==='glasslens' ? '<lumen-glass-lens></lumen-glass-lens>' : id==='grainwave' ? '<lumen-voice-pixels></lumen-voice-pixels>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='lower' ? '<i class="foot-halo"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;

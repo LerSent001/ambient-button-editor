@@ -146,17 +146,12 @@ function render(){
  sample.querySelector('button').toggleAttribute('data-hover-preview',current.hover && $('#hoverPreview').getAttribute('aria-pressed')==='true');
  for(const input of $('#palette').querySelectorAll('input')){
   const entry=current.colors.find(c=>c.key===input.dataset.paint);
-  const value=settings.colors[entry.key] || (entry.follow ? settings[entry.follow] : entry.initial);
+  const value=paletteColor(current,settings,entry);
   if(input.value!==value)input.value=value;
  }
  if($('dialog').open)$('textarea').value=exportCode();
 }
 function paletteControls(){
- for(const [id,title,grainTitle] of [['primary','主光色','右中光色'],['secondary','辅助色','左中光色']]){
-  const label=$('#'+id).previousElementSibling;
-  label.dataset.i18n=current.id==='grainwave'?grainTitle:title;
-  label.textContent=t(label.dataset.i18n);
- }
  const panel=$('#palette');panel.replaceChildren();
  for(const entry of current.colors){
   if(entry.sample || (entry.key==='halo' && current.inside))continue;
@@ -255,12 +250,8 @@ function syncExportOptions(id){
 function exportCode(){
  if(!exportOptions(current.id).some(([value])=>value===format.value))throw Error('Unsupported export format');
  if(format.value==='recipe')return JSON.stringify(agentRecipe(current,settings),null,2);
- if(['js','element','react','vue'].includes(format.value))return componentCode(format.value,markup(),current);
- const snippet=code();
- if(format.value==='web')return snippet;
- const button=$('#sample button');
- const pad=current.inside?24:Math.max(24,settings.glow*3);
- return mobileCode(format.value,snippet,button.offsetWidth+2*pad,button.offsetHeight+2*pad);
+ if(format.value==='web')return code();
+ return componentCode(format.value,markup(),current);
 }
 function setPlatform(value){
  format.value=value;$('#dialogPlatform').value=value;

@@ -33,6 +33,18 @@ function restore(effect,draft){
  return value;
 }
 function outerGlow(e,v){return e.inside || e.revealOnHover || !v.glow ? '' : 'drop-shadow(0 0 '+v.glow+'px '+(v.colors.halo||v.primary)+'99)'}
+function paletteColor(effect,values,entry){
+ if(values.colors[entry.key])return values.colors[entry.key];
+ if(entry.follow)return values[entry.follow];
+ const anchor=entry.theme;
+ if(!anchor || effect[anchor]===values[anchor])return entry.initial;
+ const rgb=hex=>hex.slice(1).match(/../g).map(channel=>parseInt(channel,16));
+ const stock=rgb(effect[anchor]),chosen=rgb(values[anchor]),accent=rgb(entry.initial);
+ const delta=chosen.map((v,i)=>v-stock[i]);
+ const retain=Math.max(0,1-Math.hypot(...delta)/255);
+ return '#'+chosen.map((v,i)=>Math.round(clamp(v+retain*(accent[i]-stock[i]),0,255))
+  .toString(16).padStart(2,'0')).join('');
+}
 function buttonStyle(e,values){
  const style={};
  style['--lumen-radius']=values.radius+'px';
@@ -54,15 +66,14 @@ function buttonStyle(e,values){
  if(easing)style['--lumen-curve']=easing;
  else style['--lumen-curve']=null;
  if(e.revealOnHover && !e.inside)style['--lumen-extra-glow']=values.glow+'px';
- for(const {key} of e.colors){
-  if(values.colors[key])style['--lumen-'+key]=values.colors[key];
-  else style['--lumen-'+key]=null;
+ for(const entry of e.colors){
+  style['--lumen-'+entry.key]=entry.theme?paletteColor(e,values,entry):values.colors[entry.key]||null;
  }
  for(const {key,unit} of e.controls)style['--lumen-'+key]=values[key]+unit;
  return style;
 }
 
-const recipeVersion='recipes-v5';
+const recipeVersion='recipes-v6';
 function agentRecipe(effect,settings){
  return {version:recipeVersion,preset:effect.id,settings,
   source:'https://github.com/LerSent001/ambient-button-editor/tree/'+recipeVersion,

@@ -388,9 +388,10 @@ SOFTWARE.
       let k = hues[i];
       sw += k, r += lobeRgb[i * 3] * k, g += lobeRgb[i * 3 + 1] * k, b += lobeRgb[i * 3 + 2] * k;
     }
+    let pigmentWeight = Math.max(sw, 1e-6), localR = r / pigmentWeight, localG = g / pigmentWeight, localB = b / pigmentWeight;
     for (let j = 0; j < 3; j++) {
       let k = bandPull[j] * BAND_PULL;
-      k <= 0 || (sw += k, r += bandRgb[j * 3] * k, g += bandRgb[j * 3 + 1] * k, b += bandRgb[j * 3 + 2] * k);
+      k <= 0 || (sw += k, r += (0.78 * localR + 0.22 * bandRgb[j * 3]) * k, g += (0.78 * localG + 0.22 * bandRgb[j * 3 + 1]) * k, b += (0.78 * localB + 0.22 * bandRgb[j * 3 + 2]) * k);
     }
     if (sw <= 1e-6) return !1;
     r /= sw, g /= sw, b /= sw;
@@ -522,7 +523,7 @@ SOFTWARE.
       let y = y0 + (r + 0.5) * cell;
       if (y + cell < top) break;
       for (let c = 0; c < cols; c++) {
-        let x = x0 + (c + 0.5) * cell, m = r * cols + c, [ox, oy] = magnetCell(st, mf, m, c, r, x, y), floorY = y + oy - cornerLift(x, cw, f.radius), offset = f.trail.length ? partGrain(x, floorY, c, r, f.trail) : null, dxp = x + ox + (offset ? offset[0] : 0), dyp = floorY + (offset ? offset[1] : 0), raw = 1 - (1 - sample(x, y, f, fade, mrx, mry) * presence) * (1 - bandV);
+        let x = x0 + (c + 0.5) * cell, m = r * cols + c, [ox, oy] = magnetCell(st, mf, m, c, r, x, y), wave = f.rippleY[Math.max(0, Math.min(f.cw, Math.round(x)))], floorY = y + oy + wave - cornerLift(x, cw, f.radius), offset = f.trail.length ? partGrain(x, floorY, c, r, f.trail) : null, dxp = x + ox + (offset ? offset[0] : 0), dyp = floorY + (offset ? offset[1] : 0), raw = 1 - (1 - sample(x, y, f, fade, mrx, mry) * presence) * (1 - bandV);
         if (raw <= 4e-3) {
           dustDraw(ctx, st, m, c, r, x, y, dustSize);
           continue;
@@ -844,7 +845,13 @@ SOFTWARE.
       let grain = parseFloat(value("grain")) || 1, radiance = parseFloat(value("radiance") || "60") / 100, radius = Math.min(parseFloat(value("radius")) || 0, w / 2, h / 2), colours = colourKeys.map(value), ratio = Math.min(2, window.devicePixelRatio || 1), key = [w, h, ratio, phase, this.trail.length ? now : 0, this.tip?.x, this.tip?.y, grain, radiance, radius, ...colours].join("|");
       if (key === this.lastPaint) return;
       this.lastPaint = key, this.colourColumns?.length !== w + 1 && (this.colourColumns = Array.from({ length: w + 1 }, (_, x) => colourPositions.map((position) => Math.exp(-0.5 * ((x / w - position) / 0.115) ** 2))));
-      let palette = colours.map((colour, i) => parseRgb(colour) || originalPalette[i]), level2 = speech(phase, 0), left = speech(phase, 0.095), right = speech(phase, 0.17), breath = 0.055 * (1 + Math.sin(phase * 2 * Math.PI)), centre = 0.43 + breath + 1.25 * level2, wingLeft = 0.46 + breath + 1.19 * left, wingRight = 0.45 + breath + 1.18 * right, band = Array.from({ length: 49 }, (_, i) => {
+      let palette = colours.map((colour, i) => parseRgb(colour) || originalPalette[i]), angle = phase * 2 * Math.PI, drive = (position, delay) => 0.21 + 0.1 * Math.sin(3 * angle - 4.8 * position) + 0.065 * Math.sin(5 * angle + 3.4 * position) + 0.82 * speech(phase + 0.12, delay), level2 = drive(0.5, 0), left = drive(0.12, 0.095), right = drive(0.88, 0.17), centre = 0.39 + 1.25 * level2, wingLeft = 0.42 + 1.19 * left, wingRight = 0.41 + 1.18 * right;
+      this.rippleY?.length !== w + 1 && (this.rippleY = new Float32Array(w + 1));
+      for (let x = 0; x <= w; x++) {
+        let u = x / w;
+        this.rippleY[x] = 0.62 * Math.sin(3 * angle - 9 * u) + 0.24 * Math.sin(5 * angle + 4 * u);
+      }
+      let band = Array.from({ length: 49 }, (_, i) => {
         let u = i / 48, edge = Math.abs(2 * u - 1), front = Math.exp(-Math.pow(edge / 0.32, 2)), side = Math.exp(-Math.pow((edge - 0.86) / 0.22, 2));
         return [u * w, h - 0.2 - (2.4 + 5.1 * level2) * front - (1.6 + 5.2 * (u < 0.5 ? left : right)) * side];
       });
@@ -853,6 +860,7 @@ SOFTWARE.
         ch: h,
         trail,
         radius,
+        rippleY: this.rippleY,
         colourColumns: this.colourColumns,
         lobeX: [0.51, 0.17, 0.71, 0.055, 0.916, 0.36, 0.85].map((u) => u * w),
         lobeY: [0, 0, 0.4, 0, 0, 0.5, 0],

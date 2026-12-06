@@ -114,6 +114,21 @@ async function checkEffects() {
    if(name==='grainwave'){
     const pixels=live.querySelector('lumen-voice-pixels');
     assert(pixels?.querySelectorAll('canvas').length===2,'missing dither or halo canvas');
+    // Inspect painted frames on the first beat, throughout the former rest and across the wrap.
+    for(const seconds of [.5,period/1000,20]){
+     input('speed',seconds);
+     for(const phase of [0,.02,.12,.45,.68,.74,.8,.86,.92,.98]){
+      const t=seconds*1000*phase;
+      assert(snapshots(live,t)!==snapshots(live,t+Math.min(45,seconds*10)),'still grain wave at '+phase+' / '+seconds+'s');
+     }
+    }
+    input('speed',period/1000);
+    const extra=document.querySelector('[data-paint="grain-amber"]');
+    const initialAccent=extra.value;
+    input('primary','#48d17b');assert(extra.value!==initialAccent,'theme did not tint adjacent grain colours');
+    extra.value='#ccff77';extra.dispatchEvent(new Event('input'));
+    input('primary','#dd3355');assert(extra.value==='#ccff77','theme overwrote custom pigment');
+    document.querySelector('#reset').click();
     const time=period*.25;
     const pigments=[...document.querySelectorAll('#primary,#secondary,#palette input[data-paint^="grain-"]')];
     assert(pigments.length===7,'expected seven editable grain colours');
@@ -247,17 +262,18 @@ async function checkEffects() {
   }
   assert(snippet.includes('试用 &lt;&amp;&gt; '+name),name+' clipboard');
   const platform=document.querySelector('#platform');
-  const expected=['web','js','element','react','vue'];
-  if(!['krakenscatter','shieldbloom','risingmotes'].includes(name)){
-   expected.push('ios');
-   if(!['prismhome','liquidsend'].includes(name))expected.push('android');
-  }
-  expected.push('recipe');
+  const expected=['web','element','react','vue','recipe'];
   assert(Array.from(platform.options,o=>o.value).join()===expected.join(),name+' format availability');
   assert(platform.innerHTML===document.querySelector('#dialogPlatform').innerHTML,name+' dialog formats');
   const renderers=['glasslens','grainwave','smokepill'];
+  const author={grainwave:'2026 Jakub Antalik',glasslens:'2026 Brooklyn Nicholson',silver:'Magic UI',
+   lower:'Magic UI',deployglints:'Magic UI',shieldbloom:'2010-2012 Tween.js authors.'}[name];
+  const checkNotice=source=>{
+   if(author)assert(source.includes('Copyright (c) '+author) && source.includes('Permission is hereby granted') &&
+    source.includes('THE SOFTWARE IS PROVIDED "AS IS"'),name+' missing upstream notice');
+  };
+  checkNotice(snippet);
   assert(platform.options[0].text===(renderers.includes(name)?'HTML + CSS + JS':'HTML + CSS'),name+' document dependencies');
-  let iosDocument;
   for(const kind of expected.slice(1)){
    platform.value=kind;platform.dispatchEvent(new Event('change'));
    assert(document.querySelector('#dialogPlatform').value===kind,name+' format sync');
@@ -266,20 +282,19 @@ async function checkEffects() {
    for(let attempt=0;attempt<30&&!source;attempt++){
     await new Promise(r=>setTimeout(r,20));source=await navigator.clipboard.readText();
    }
-   if(kind==='ios'){
-    iosDocument=source.match(/private static let document = (#+)"""\n([\s\S]*?)\n"""\1/)[2];
-    assert(iosDocument.includes(snippet.replace('<button type="button"','<button type="submit"')),name+' Swift export');
-   }else if(kind==='android'){
-    const chunks=[...source.matchAll(/html\.append\(("(?:[^"\\]|\\.)*")\);/g)];
-    assert(chunks.map(m=>JSON.parse(m[1])).join('')===iosDocument,name+' Java export');
-   }else if(kind==='recipe'){
+   if(kind!=='recipe')checkNotice(source);
+   if(kind==='recipe'){
     const recipe=JSON.parse(source);
     assert(recipe.preset===name && renderRecipe(recipe)===snippet,name+' agent recipe');
    }else if(kind==='element'){
     const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
     const host=document.body.appendChild(document.createElement('div'));
     try{
-     await import(url);
+     const {createLumenButton}=await import(url);
+     let hitsFactory=0;
+     const plain=createLumenButton({onClick:()=>hitsFactory++});
+     plain.querySelector('button').click();
+     assert(hitsFactory===1 && plain.textContent===main.textContent,name+' JavaScript factory');
      const shadow=host.attachShadow({mode:'open'});
      const el=document.createElement('ambient-'+name);shadow.append(el);
      const button=el.querySelector('button');
@@ -289,16 +304,6 @@ async function checkEffects() {
      el.removeAttribute('label');document.body.append(host);
      assert(el.querySelectorAll('button').length===1 && button.textContent===main.textContent,name+' web component reconnect');
     }finally{host.remove();URL.revokeObjectURL(url)}
-   }else if(kind==='js'){
-    const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-    try{
-     const {createLumenButton}=await import(url);
-     let clicks=0;
-     const root=createLumenButton({onClick:()=>clicks++});
-     assert(root.querySelector('button').textContent===main.textContent,name+' JS label');
-     root.querySelector('button').click();
-     assert(clicks===1,name+' JS click');
-    }finally{URL.revokeObjectURL(url)}
    }else{
     assert(source.includes(kind==='vue'?'<script setup>':'export default function LumenButton'),name+' component source');
    }
@@ -383,7 +388,7 @@ try {
  assert.deepEqual(await evaluate('('+draftPosition+')()'),['90','90deg','Saved','52','6.3']);
  assert(await evaluate("code().includes('--lumen-direction: 90deg')"));
  const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,16);assert(names.includes('grainwave'));
- console.log(names.length+' presets: verified format menus, clipboard exports, standalone HTML and JavaScript, mobile document parity, timing and dimensions passed.');
+ console.log(names.length+' presets: verified format menus, clipboard exports, standalone HTML, Web Component, upstream notices, timing and dimensions passed.');
  for(const id of names){
   const [json,html]=await evaluate(`(()=>{select(effects.find(e=>e.id===${JSON.stringify(id)}));return [JSON.stringify(agentRecipe(current,settings)),code()]})()`);
   const rendered=execFileSync(process.execPath,[fileURLToPath(new URL('./render-recipe.mjs',import.meta.url)),'-'],{input:json,encoding:'utf8'});
@@ -415,13 +420,14 @@ try {
  const switches=await evaluate(`(()=>{
   const menu=document.querySelector('#platform'),dialog=document.querySelector('#dialogPlatform');
   const select=id=>document.querySelector('[data-id="'+id+'"]').click();
-  select('spectral');menu.value='android';menu.dispatchEvent(new Event('change'));
+  select('spectral');menu.value='element';menu.dispatchEvent(new Event('change'));
   select('glasslens');const retained=menu.value;
-  select('prismhome');const fallback=menu.value;
-  dialog.value='ios';dialog.dispatchEvent(new Event('change'));
-  select('shieldbloom');return [retained,fallback,menu.value,dialog.value];
+  select('prismhome');const nextFormat=menu.value;
+  dialog.value='vue';dialog.dispatchEvent(new Event('change'));
+  select('shieldbloom');return [retained,nextFormat,menu.value,dialog.value];
  })()`);
- assert.deepEqual(switches,['android','web','web','web']);
+ assert.deepEqual(switches,['element','element','vue','vue']);
+ await evaluate("document.querySelector('#platform').value='web';document.querySelector('#platform').dispatchEvent(new Event('change'))");
  // Give every preset its own face and clock through the real inspector.
  const draftIds=await evaluate(`(()=>{
   const tiles=[...document.querySelectorAll('.tile')],button=document.querySelector('#sample button');

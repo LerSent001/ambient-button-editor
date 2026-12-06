@@ -17,8 +17,14 @@ with tempfile.TemporaryDirectory() as tmp:
         ('const dome = domeAt(x);', 'const dome = domeAt(x); const column = Math.max(0,Math.min(f.colourColumns.length-1,Math.round(x)));'),
         ('hues[i] = f.lobeL[i] > 0.01 ? Math.exp(-d2 / (HUE_REACH * HUE_REACH)) * Math.min(1, f.lobeL[i]) : 0;',
          'hues[i] = f.colourColumns[column][i];'),
+        # Let the luminous strand brighten the local pigment without bleaching it.
+        ("// The band's strands, which win where the band is lit.",
+         'const pigmentWeight = Math.max(sw, 1e-6); const localR = r/pigmentWeight, localG = g/pigmentWeight, localB = b/pigmentWeight;'),
+        *[(f'{c} += bandRgb[j * 3{offset}] * k;',
+           f'{c} += (.78 * local{c.upper()} + .22 * bandRgb[j * 3{offset}]) * k;')
+          for c, offset in [('r',''), ('g',' + 1'), ('b',' + 2')]],
         ('const dxp = x + ox;',
-         'const floorY = y + oy - cornerLift(x, cw, f.radius); const offset = f.trail.length ? partGrain(x, floorY, c, r, f.trail) : null; const dxp = x + ox + (offset ? offset[0] : 0);'),
+         'const wave = f.rippleY[Math.max(0,Math.min(f.cw,Math.round(x)))]; const floorY = y + oy + wave - cornerLift(x, cw, f.radius); const offset = f.trail.length ? partGrain(x, floorY, c, r, f.trail) : null; const dxp = x + ox + (offset ? offset[0] : 0);'),
         ('const dyp = y + oy;', 'const dyp = floorY + (offset ? offset[1] : 0);'),
         ('      p.rect(dxp - s / 2, dyp - s / 2, s, s);', '      grainMark(p, dxp, dyp, s, on, v);'),
     ]:

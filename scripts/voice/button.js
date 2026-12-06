@@ -118,9 +118,19 @@ class VoicePixels extends HTMLElement {
         Math.exp(-.5*((x/w-position)/.115)**2)));
     }
     const palette=colours.map((colour,i)=>parseRgb(colour)||originalPalette[i]);
-    const level=speech(phase,0),left=speech(phase,.095),right=speech(phase,.17);
-    const breath=.055*(1+Math.sin(phase*2*Math.PI));
-    const centre=.43+breath+1.25*level,wingLeft=.46+breath+1.19*left,wingRight=.45+breath+1.18*right;
+    // The speech recording has rests. Keep a travelling ripple underneath it.
+    // Integer harmonics and a periodic envelope meet smoothly across the seam.
+    const angle=phase*2*Math.PI;
+    const drive=(position,delay)=>.21+.10*Math.sin(3*angle-4.8*position)
+      +.065*Math.sin(5*angle+3.4*position)+.82*speech(phase+.12,delay);
+    const level=drive(.5,0),left=drive(.12,.095),right=drive(.88,.17);
+    const centre=.39+1.25*level,wingLeft=.42+1.19*left,wingRight=.41+1.18*right;
+    // Subpixel displacement carries the motion through low-energy dither thresholds.
+    if(this.rippleY?.length!==w+1)this.rippleY=new Float32Array(w+1);
+    for(let x=0;x<=w;x++){
+      const u=x/w;
+      this.rippleY[x]=.62*Math.sin(3*angle-9*u)+.24*Math.sin(5*angle+4*u);
+    }
     const band=Array.from({length:49},(_,i)=>{
       const u=i/48,edge=Math.abs(2*u-1);
       const front=Math.exp(-Math.pow(edge/.32,2));
@@ -128,7 +138,7 @@ class VoicePixels extends HTMLElement {
       return [u*w,h-.20-(2.4+5.1*level)*front-(1.6+5.2*(u<.5?left:right))*side];
     });
     drawPixels(this.pixel,{...config,palette,pixelSize:grain,pixelGlow:radiance},{
-      cw:w,ch:h,trail,radius,colourColumns:this.colourColumns,
+      cw:w,ch:h,trail,radius,rippleY:this.rippleY,colourColumns:this.colourColumns,
       lobeX:[.51,.17,.71,.055,.916,.36,.85].map(u=>u*w),
       lobeY:[0,0,.4,0,0,.5,0],
       lobeL:[centre,.83*wingLeft,.47+.34*right,wingLeft,wingRight,.49+.36*left,.80*wingRight],
