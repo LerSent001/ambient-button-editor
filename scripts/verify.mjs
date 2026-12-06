@@ -201,6 +201,8 @@ async function checkEffects() {
   const copy=frame.contentDocument.querySelector('button');
   if(name==='smokepill'){
    assert(!/data:image|mask-image:url|<video/i.test(snippet),'smoke export contains recorded frames');
+  }
+  if(name==='smokepill'||name==='glasslens'){
    copy.style.transform='scale('+live.getBoundingClientRect().width/live.offsetWidth+')';
   }
   if(interactive){

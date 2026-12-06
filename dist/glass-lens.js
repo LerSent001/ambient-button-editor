@@ -197,19 +197,67 @@ float orbContentCoverage(vec3 surface, float time) {
     vec2 p=(uv-.5)*1086./worldHeight;
     float t=phase*6.2831853;
     float x=p.x/(resolution.x/resolution.y);
-    float crest=-.29+.10*cos(x*6.+.82*sin(t))+.05*sin(13.*x-t);
-    float foot=.265+.11*sin(6.*x+.6*cos(t))-.06*cos(12.*x+t);
+    // Overlapping edges of a folded light sheet. They narrow, cross and fan
+    // out together, so their reflected image reads as one continuous surface.
+    float sweep=sin(6.6*x+.68*sin(t));
+    float fold=cos(9.*x-.7*cos(t));
+    float crest=-.23+.14*sweep+.053*fold;
+    float foot=.26-.13*sweep+.078*sin(11.*x+.8*cos(t));
     float a=p.y-crest,b=p.y-foot;
-    float left=exp(-19.*pow(x+.28-.08*sin(t),2.));
-    float right=exp(-21.*pow(x-.28-.07*cos(t),2.));
-    float top=left*(.45*exp(-a*a*140.)+.64*exp(-abs(a-.018)*100.)+.28*exp(-abs(a+.046)*94.));
-    float bottom=right*(.29*exp(-b*b*145.)+.72*exp(-abs(b)*87.)+.38*exp(-abs(b-.06)*100.));
-    // Side softboxes sit inside the sampled scene. The seven wavelength taps
-    // separate their narrow highlights when the bevel turns a corner.
-    float side=abs(x)-(.412+.025*sin(5.*p.y+t));
-    float edgeBox=exp(-abs(side)*112.)*(.34+.35*cos(4.8*p.y+1.2*sin(t)));
-    float veil=.035+.052*exp(-8.*pow(p.y+.35,2.));
-    return vec4(baseColor*(1.-veil)+pearl*(veil+top+edgeBox*.6)+ice*(bottom+edgeBox*.4),1.);
+    float left=exp(-29.*pow(x+.34-.045*sin(t),2.));
+    float right=exp(-34.*pow(x-.35-.04*cos(t),2.));
+    float pleat=.052+.043*fold;
+    float top=left*(.32*exp(-a*a*85.)+.62*exp(-abs(a)*77.)+
+                    .34*exp(-abs(a+pleat)*92.)+.17*exp(-abs(a+2.15*pleat)*74.));
+    float bottom=right*(.36*exp(-b*b*82.)+.80*exp(-abs(b)*70.)+
+                       .36*exp(-abs(b-.07+.052*sweep)*84.));
+    return vec4(baseColor+pearl*top+ice*bottom,1.);
+  }
+
+  // A second interface at the lip: the curved front surface reflects a wide
+  // studio light and the rear surface focuses it into a narrower spectral arc.
+  vec3 shellLight(vec2 p, float turn){
+    vec3 surface=shapeField(p);
+    float depth=max(0.,-surface.x)/worldHeight;
+    vec2 uv=p/extent();
+    float bevel=.13+.075*bend/350.;
+    float u=clamp(depth/bevel,0.,1.);
+    float grazing=1.-u;
+    vec3 n=vec3(surface.yz*grazing,sqrt(max(0.,1.-grazing*grazing)));
+    vec3 reflected=reflect(vec3(0,0,-1),n);
+    float sway=sin(turn);
+    vec3 key=normalize(vec3(-.80+.10*sway,-.50,.32));
+    vec3 fill=normalize(vec3(.85,.22+.19*cos(turn),.43));
+    float k=max(0.,dot(reflected,key)), f=max(0.,dot(reflected,fill));
+    float left=exp(-9.*pow(uv.x+.38-.05*sway,2.));
+    float right=exp(-13.*pow(uv.x-.39+.042*sway,2.));
+    float edge=exp(-depth/.006);
+    float fresnel=edge*(.09+.32*left+.19*right)+.055*pow(grazing,3.);
+    vec3 scatter=pearl*left*(.44*pow(k,3.)+.35*pow(k,25.))
+                +ice*right*(.46*pow(f,3.)+.45*pow(f,23.));
+    // Dispersion follows the turning inner surface. The three channel peaks
+    // overlap in white at the focus and separate along the softer shoulder.
+    float flank=uv.x*uv.y;
+    float arc=.072+.056*cos(uv.x*11.+uv.y*2.9+.57*sway);
+    arc+=.026*sin(uv.y*7.-sway)*bend/350.;
+    float delta=dispersion*.0028;
+    float width=.022+.008*cos(uv.x*11.+sway);
+    vec3 distanceToArc=(depth-arc+vec3(-delta,0.,delta))/width;
+    vec3 spectrumBand=exp(-distanceToArc*distanceToArc);
+    float shoulder=(left*left+right*right)*smoothstep(-.12,.17,-flank+.045*sway);
+    float illumination=.14*left*pow(k,4.)+.25*right*pow(f,4.)+.91*shoulder;
+    // A wider transmitted lobe behind the caustic gives depth between the
+    // hairline of the front face and the coloured focus on the inner lip.
+    float broad=exp(-pow((depth-arc+.012)/.085,2.));
+    vec3 haze=(.24*broad+.10*exp(-abs(distanceToArc)*.52))*shoulder;
+    // The back face echoes the front reflection. The separation opens on the
+    // shoulder, then pinches shut, like a folded edge seen through thick glass.
+    float opening=.5+.5*sin(12.*uv.x+3.*uv.y+.9*sway);
+    float echoDepth=arc+.018+opening*opening*(.048+.048*bend/350.);
+    float echo=(depth-echoDepth)/(.010+.009*opening);
+    vec3 backFace=mix(pearl,ice,.35)*shoulder*opening*
+                  (.27*exp(-echo*echo)+.13*exp(-abs(echo)*.32));
+    return fresnel*mix(ice,pearl,.6)+scatter+backFace+(haze+.88*spectrumBand*illumination)*mix(ice,pearl,left);
   }
   vec4 baseTap(vec2 uv){return vec4(baseColor,1.);}
   ${optics}
@@ -223,7 +271,9 @@ float orbContentCoverage(vec3 surface, float time) {
     P[3]=vec4(.018,1,0,1800.);
     vec2 p=(vec2(gl_FragCoord.x,resolution.y-gl_FragCoord.y)/resolution-.5)*extent();
     vec4 lens=pixel(p+543.);
-    outputColor=vec4(lens.rgb+baseColor*(1.-lens.a),1.);
+    vec3 color=lens.rgb+baseColor*(1.-lens.a);
+    vec3 shell=shellLight(p,t);
+    outputColor=vec4(color+(1.-color)*(1.-exp(-shell*1.45)),1.);
   }`;
 
   // One GPU context per document, including when several snippets are pasted.
@@ -279,7 +329,10 @@ float orbContentCoverage(vec3 surface, float time) {
       const phase=Number(value('glasslens-phase'))||0;
       const corner=parseFloat(value('radius'))||0;
       const bend=Number(value('refraction')||190),spread=Number(value('dispersion')||4);
-      const ratio=Math.min(devicePixelRatio||1,3),w=Math.round(this.clientWidth*ratio),h=Math.round(this.clientHeight*ratio);
+      const bounds=this.getBoundingClientRect();
+      if(!bounds.width || !bounds.height)return;
+      const ratio=Math.min(devicePixelRatio||1,3,Math.sqrt(1600000/(bounds.width*bounds.height)));
+      const w=Math.max(1,Math.round(bounds.width*ratio)),h=Math.max(1,Math.round(bounds.height*ratio));
       const key=[w,h,corner,bend,spread,phase,base,primary,secondary].join('|');
       if(key===this.key)return;
       this.key=key;

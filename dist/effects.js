@@ -131,7 +131,12 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ lumen-glass-lens {position:absolute;inset:0;border-radius:inherit;display:block;overflow:hidden;
  animation:$-reflect var(--speed) var(--lumen-curve,linear) infinite;
  --angle:calc(135deg + 24deg * sin(var(--$-phase) * 1turn));
- background:linear-gradient(var(--angle),color-mix(in srgb,var(--glow) 41%,transparent),transparent 26% 62%,color-mix(in srgb,var(--lumen-secondary) 32%,transparent) 88%,transparent);
+ --fringe:calc(var(--lumen-dispersion,4) * .24%);
+ --focus:calc(90% - var(--lumen-refraction,190) * .027%);
+ background:
+ radial-gradient(ellipse 59% 143% at calc(56% + 4% * sin(var(--$-phase) * 1turn)) -67%,transparent calc(var(--focus) - 7%),color-mix(in srgb,var(--lumen-secondary) 42%,transparent) calc(var(--focus) - var(--fringe)),color-mix(in srgb,var(--glow) 66%,transparent) var(--focus),transparent calc(var(--focus) + 6%)),
+ radial-gradient(ellipse 52% 119% at 19% 148%,transparent calc(var(--focus) - 9%),color-mix(in srgb,var(--glow) 52%,transparent) var(--focus),color-mix(in srgb,var(--lumen-secondary) 42%,transparent) calc(var(--focus) + var(--fringe)),transparent calc(var(--focus) + 8%)),
+ linear-gradient(var(--angle),color-mix(in srgb,var(--glow) 41%,transparent),transparent 26% 62%,color-mix(in srgb,var(--lumen-secondary) 32%,transparent) 88%,transparent);
  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--glow) 46%,transparent),inset 0 -1px calc(2px + var(--lumen-refraction,190) * .018px) color-mix(in srgb,var(--lumen-secondary) 40%,transparent)}
 .$ lumen-glass-lens::before {content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset calc(var(--lumen-dispersion,4) * .16px) 1px 1px var(--glow)}
 .$ canvas {position:absolute;inset:0;width:100%;height:100%;display:block}

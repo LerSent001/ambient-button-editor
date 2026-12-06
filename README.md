@@ -85,6 +85,6 @@ Spectral Edge 依据 [Sean 的 AI Glow Button](https://x.com/seanaiux/status/212
 
 ## Glass Lens
 
-一层覆盖共享按钮的圆角玻璃。采用 Brooklyn Nicholson 的 [Glassen 0.1.0 光学着色器](https://github.com/OutThisLife/glassen)，保留七次分色采样、倒角和两组镜面高光。按钮用局部流动的程序化反光作为折射输入，文字独立绘制。折射和色散的默认值为 190 和 4，对应上游暗色预设。可调整双反光颜色、周期、曲线与圆角。[原帖](https://x.com/imbabybrooklyn/status/2129279745951207654) · [作者的移植说明](https://glassen.mintlify.app/porting)
+一层覆盖共享按钮的圆角玻璃。采用 Brooklyn Nicholson 的 [Glassen 0.1.0 光学着色器](https://github.com/OutThisLife/glassen)，保留七次分色采样、倒角和两组镜面高光。按钮用局部流动的折叠光带作为折射输入。玻璃外沿的反射随圆角法线变化，内侧将透射光展开成柔光和彩边；编辑器与独立导出都按实际显示尺寸绘制，文字独立排版。折射和色散的默认值为 190 和 4，对应上游暗色预设。可调整双反光颜色、周期、曲线与圆角。[原帖](https://x.com/imbabybrooklyn/status/2129279745951207654) · [作者的移植说明](https://glassen.mintlify.app/porting)
 
 复制的代码内嵌 WebGL 2 着色器和 MIT 许可，离线可用。WebGL 2 不可用时，CSS 绘制简化玻璃高光。同一页面的多个按钮共用一个 GPU 上下文。
