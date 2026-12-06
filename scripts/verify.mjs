@@ -301,10 +301,12 @@ try {
  }
  // Reopen the actual pre-fix state without clicking Reset. The thumbnail uses
  // defaults, whereas the main preview and exported code read the saved draft.
- await evaluate(`localStorage.setItem('lumen.button-drafts.v1',JSON.stringify({opticsVersion:2,selected:'shieldbloom',shared:{label:'Saved',radius:48},drafts:{grainwave:{glow:24},shieldbloom:{direction:80,depth:52,speed:6.3}}}))`);
+ await evaluate(`for(const key of Object.keys(localStorage))if(key.startsWith('lumen.button-drafts.v2.'))localStorage.removeItem(key);
+ localStorage.setItem('lumen.button-drafts.v1',JSON.stringify({opticsVersion:2,selected:'shieldbloom',shared:{label:'Saved',radius:48},drafts:{grainwave:{glow:24},shieldbloom:{direction:80,depth:52,speed:6.3}}}))`);
  await visit('./?preset=shieldbloom','.tile');
  assert.equal(await evaluate("document.querySelector('#radius').value"),'24');
  await evaluate("document.querySelector('[data-id=grainwave]').click()");
+ assert.deepEqual(await evaluate("['label','radius','speed'].map(k=>document.getElementById(k).value)"),['Generate','14','9']);
  assert.equal(await evaluate("document.querySelector('#sample button').parentElement.style.filter"),'');
  await evaluate("document.querySelector('[data-id=shieldbloom]').click()");
  const draftPosition=()=>[document.querySelector('#fx-direction').value,
@@ -350,18 +352,34 @@ try {
   select('shieldbloom');return [retained,fallback,menu.value,dialog.value];
  })()`);
  assert.deepEqual(switches,['android','web','web','web']);
- const sharedFace=await evaluate(`(()=>{
+ // Give every preset its own face and clock through the real inspector.
+ const draftIds=await evaluate(`(()=>{
+  const tiles=[...document.querySelectorAll('.tile')],button=document.querySelector('#sample button');
   const input=(key,value)=>{const el=document.getElementById(key);el.value=value;el.dispatchEvent(new Event('input'))};
-  input('label','同一枚按钮');input('radius','19');input('size','18');input('base','#272334');
-  const original=document.querySelector('#sample button');
-  return Array.from(document.querySelectorAll('.tile'),tile=>{
-   tile.click();const b=document.querySelector('#sample button');const st=getComputedStyle(b);
-   if(b!==original)throw Error('Replaced the shared button');
-   return [b.textContent,st.backgroundColor,st.borderRadius,st.fontSize,b.offsetWidth,b.offsetHeight].join('|');
-  });
+  for(const [i,tile] of tiles.entries()){
+   tile.click();input('label',tile.dataset.id);input('radius',i);input('size',12+i);
+   input('base','#2323'+(32+i).toString(16));input('speed',(i+1)/2);
+   if(document.querySelector('#sample button')!==button)throw Error('Replaced the preview button');
+  }
+  return tiles.map(t=>t.dataset.id);
  })()`);
- assert.equal(new Set(sharedFace).size,1);assert.equal(sharedFace[0],'同一枚按钮|rgb(39, 35, 52)|19px|18px|164|48');
- await visit('./?preset=shieldbloom','.tile');assert.equal(await evaluate("document.querySelector('#label').value"),'同一枚按钮');
+ const inspectDrafts=()=>Array.from(document.querySelectorAll('.tile'),tile=>{
+  tile.click();
+  const b=document.querySelector('#sample button');
+  const sample=document.createElement('template');sample.innerHTML=exportCode();
+  const copy=sample.content.querySelector('button');
+  if(b.style.cssText!==copy.style.cssText||b.textContent!==copy.textContent)throw Error('Export drift: '+tile.dataset.id);
+  return [b.textContent,b.style.getPropertyValue('--lumen-radius'),b.style.fontSize,
+   b.style.getPropertyValue('--lumen-base'),b.style.getPropertyValue('--lumen-speed'),
+   ...['radius','speed'].map(k=>document.getElementById(k).value)];
+ });
+ const expected=draftIds.map((id,i)=>[id,i+'px',12+i+'px','#2323'+(32+i).toString(16),(i+1)/2+'s',String(i),String((i+1)/2)]);
+ assert.deepEqual(await evaluate('('+inspectDrafts+')()'),expected);
+ await visit('./?reload=drafts','.tile');
+ assert.deepEqual(await evaluate('('+inspectDrafts+')()'),expected);
+ await evaluate("document.querySelector('[data-id=glasslens]').click();document.querySelector('#reset').click()");
+ expected[draftIds.indexOf('glasslens')]=['Generate','14px','15px','#101116','7s','14','7'];
+ assert.deepEqual(await evaluate('('+inspectDrafts+')()'),expected);
  const edgeError=await evaluate(`(()=>{
   let maxError=0;
   for(const id of ['shieldbloom','krakenscatter','risingmotes']){
@@ -387,7 +405,7 @@ try {
   return maxError;
  })()`);
  assert(edgeError<1,'directional light left the button perimeter by '+edgeError+'px');
- console.log('Shared face, deleted links, draft recovery and mobile controls passed.');
+ console.log('Per-preset settings, isolated reset, deleted links, draft recovery and mobile controls passed.');
 } finally {
  socket.close();await fetch(debuggerUrl+'/json/close/'+target.id);
 }

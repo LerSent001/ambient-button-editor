@@ -25,13 +25,18 @@ for(const [key,[title,easing]] of Object.entries(curves)){
  label.innerHTML='<svg viewBox="0 0 40 32" aria-hidden="true"><path d="M4 4v23h33" class="axis"/><path d="'+path+'"/></svg>';
  label.prepend(input);$('#curve').append(label);
 }
-const storageKey = 'lumen.button-drafts.v1';
-let saved = {};
-try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
-const opticsVersion = Number(saved.opticsVersion) || 0;
-const requested = new URLSearchParams(location.search).get('preset') || saved.selected;
-const sharedDefaults={label:'Generate',base:'#101116',text:'#f5f5f8',focus:'#ffffff',radius:14,size:15};
-const shared={...sharedDefaults};
+const draftPrefix='lumen.button-drafts.v2.';
+function readStored(key){
+ try{return JSON.parse(localStorage.getItem(key))}catch{return null}
+}
+function writeStored(key,value){
+ try{localStorage.setItem(key,JSON.stringify(value))}catch{}
+}
+const selectionKey=draftPrefix+'selected';
+const lastSelected=readStored(selectionKey);
+const legacy=lastSelected?{}:(readStored('lumen.button-drafts.v1')||{});
+const requested=new URLSearchParams(location.search).get('preset') || lastSelected || legacy.selected;
+const faceDefaults={label:'Generate',base:'#101116',text:'#f5f5f8',focus:'#ffffff',radius:14,size:15};
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 // Old drafts stored a different template face on each preset. Recover only intentional edits.
 const oldFaces={
@@ -41,68 +46,83 @@ const oldFaces={
  grainshift:['Explore',15],shieldbloom:['Secure Shield',15],risingmotes:['Imagine',15],silk:['Refine',14],
  capsule:['Thinking',40],swarm:['Press anywhere',12],tesla:['Press anywhere',12],fireworks:['Press anywhere',12]
 };
-const last=saved.selected, previous=saved.shared||saved.drafts?.[last];
-if(previous){
- const legacy=oldFaces[last]||[];
- const defaultWord=last==='capsule'?['Thinking','Listening','Monitoring'][previous.mode||0]:legacy[0];
- if(typeof previous.label==='string' && (saved.shared||previous.label!==defaultWord))shared.label=previous.label.slice(0,60);
- if(Number.isFinite(previous.radius)&&(saved.shared||previous.radius!==legacy[1]))shared.radius=clamp(previous.radius,0,24);
- if(Number.isFinite(previous.size))shared.size=clamp(previous.size,12,28);
- for(const key of ['base','text','focus'])if(/^#[0-9a-f]{6}$/i.test(previous[key]))shared[key]=previous[key];
-}
-const cache = Object.create(null);
-for (const effect of effects) {
- let draft=saved.drafts?.[effect.id];
- if (!draft || typeof draft !== 'object') continue;
+const cache=Object.create(null);
+function restore(effect,draft){
  const value=defaults(effect);
- if(opticsVersion<2){
-  draft={...draft};
+ if(!draft || typeof draft!=='object')return value;
+ if(typeof draft.label==='string')value.label=draft.label.slice(0,60);
+ if(effect.hasCurve && Object.hasOwn(curves,draft.curve))value.curve=draft.curve;
+ for(const key of ['base','text','focus','primary','secondary']){
+  if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
+ }
+ for(const [key,,min,max] of fields){
+  if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,key==='speed'?effect.maxPeriod:max);
+ }
+ for(const {key,min,max} of effect.controls)if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
+ for(const {key} of effect.colors)if(/^#[0-9a-f]{6}$/i.test(draft.colors?.[key]))value.colors[key]=draft.colors[key];
+ return value;
+}
+// Old shared appearance has only one identifiable owner: the last selected preset.
+for(const effect of effects){
+ const old=legacy.drafts?.[effect.id];
+ const face=effect.id===legacy.selected?legacy.shared:null;
+ if(!old && !face)continue;
+ const key=draftPrefix+effect.id;
+ if(readStored(key))continue;
+ const draft={...old,...face};
+ if(!legacy.shared){
+  const [word,radius]=oldFaces[effect.id]||[];
+  if(draft.label===word)delete draft.label;
+  if(draft.radius===radius)delete draft.radius;
+ }
+ const version=Number(legacy.opticsVersion)||0;
+ if(version<2){
   const oldSpeed={shieldbloom:3,deployglints:3.4,grainwave:5.6}[effect.id];
   if(draft.speed===oldSpeed)delete draft.speed;
   if(effect.id==='grainwave'){
-   delete draft.grain; // Old values were pixel spacing. Dither uses a cell-size multiplier.
+   delete draft.grain;
    if(draft.primary==='#69ead4')delete draft.primary;
    if(draft.secondary==='#ee93cd')delete draft.secondary;
   }
  }
- if(effect.hasCurve && Object.hasOwn(curves,draft.curve))value.curve=draft.curve;
- for(const key of ['primary','secondary'])if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
- for(const [key,,min,max] of fields)if(key in value && Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,key==='speed'?effect.maxPeriod:max);
- for(const {key,min,max} of effect.controls)if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
- for(const {key} of effect.colors)if(/^#[0-9a-f]{6}$/i.test(draft.colors?.[key]))value.colors[key]=draft.colors[key];
- // Earlier releases restored the old edge even after the bottom-centred revision.
- // Migrate only this direction once; subsequent manual rotations are saved normally.
- if(effect.id==='shieldbloom' && opticsVersion<3)value.direction=0;
- cache[effect.id]=value;
+ if(effect.id==='shieldbloom' && version<3)draft.direction=0;
+ cache[effect.id]=restore(effect,draft);
+ writeStored(key,cache[effect.id]);
 }
-function persist(){
- try{localStorage.setItem(storageKey,JSON.stringify({opticsVersion:3,selected:current.id,shared,drafts:cache}))}catch{}
-}
-function owner(key){return Object.hasOwn(shared,key)?shared:settings}
+function persist(){writeStored(draftPrefix+current.id,settings)}
+window.addEventListener('storage',event=>{
+ if(!event.key?.startsWith(draftPrefix) || event.key===selectionKey)return;
+ const id=event.key.slice(draftPrefix.length);
+ delete cache[id];
+ if(id===current?.id){
+  settings=cache[id]=restore(current,readStored(event.key));
+  controls();
+ }
+});
 for(const cat of ['全部类型',...new Set(effects.map(e=>e.category))])$('#category').add(new Option(t(cat),cat));
 for(const [key,title,min,max,step,unit] of fields){
  const row=document.createElement('div');
  row.innerHTML='<div class="rangehead"><label for="'+key+'">'+title+'</label><output></output></div><input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">';
  if(key==='speed')$('#curveRow').before(row);
- else $(key in shared?'#faceSliders':'#sliders').append(row);
+ else $(key in faceDefaults?'#faceSliders':'#sliders').append(row);
  row.querySelector('label').dataset.i18n=title;
  row.lastChild.oninput=()=>{
   const value=row.lastChild.valueAsNumber;
   row.querySelector('output').textContent=value+unit;
   if(key==='speed')changePeriod(value);
-  else {owner(key)[key]=value;update()}
+  else {settings[key]=value;update()}
  };
 }
 function defaults(e){
- return {curve:'default',colors:{},...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
+ return {...faceDefaults,curve:'default',colors:{},...Object.fromEntries(e.controls.map(c=>[c.key,c.initial])),primary:e.primary,secondary:e.secondary,speed:e.speed,glow:0};
 }
-function paint(button,e,values,face=shared){
+function paint(button,e,values){
  const label=button.querySelector('.lumen-label');
- label.textContent=face.label;
- label.title=face.label;
- button.style.setProperty('--lumen-radius',face.radius+'px');
- for(const key of ['base','text','focus'])button.style.setProperty('--lumen-'+key,face[key]);
- button.style.fontSize=face.size+'px';
+ label.textContent=values.label;
+ label.title=values.label;
+ button.style.setProperty('--lumen-radius',values.radius+'px');
+ for(const key of ['base','text','focus'])button.style.setProperty('--lumen-'+key,values[key]);
+ button.style.fontSize=values.size+'px';
  button.style.setProperty('--lumen-primary',values.primary);
  button.style.setProperty('--lumen-secondary',values.secondary);
  button.style.setProperty('--lumen-speed',values.speed+'s');
@@ -153,8 +173,8 @@ function code(){
  const install=effectRenderer(current.id);
  return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'+(install?'\n<script>('+install.toString()+')()</script>':'');
 }
-function update(){
- persist();
+function update(){persist();render()}
+function render(){
  const sample=$('#sample'),old=sample.querySelector('button');
  if(!old)sample.replaceChildren(markup());
  else{
@@ -174,6 +194,7 @@ function update(){
   const value=settings.colors[entry.key] || (entry.follow ? settings[entry.follow] : entry.initial);
   if(input.value!==value)input.value=value;
  }
+ if($('dialog').open)$('textarea').value=exportCode();
 }
 function paletteControls(){
  const panel=$('#palette');panel.replaceChildren();
@@ -194,11 +215,11 @@ function specialControls(){
   const slider=row.lastChild, label=row.querySelector('label'), output=row.querySelector('output');
   slider.id='fx-'+key;label.htmlFor=slider.id;label.textContent=t(title);
   Object.assign(slider,{min,max,step:Number.isInteger(min)?1:.5,value:settings[key]});output.textContent=settings[key]+unit;
-  slider.oninput=()=>{settings[key]=Number(slider.value);output.textContent=owner(key)[key]+unit;update()};
+  slider.oninput=()=>{settings[key]=Number(slider.value);output.textContent=settings[key]+unit;update()};
   $('#sliders').append(row);
  }
 }
-function controls(){paletteControls();$('#curveRow').hidden=!current.hasCurve;$('#curve input[value="'+settings.curve+'"]').checked=true;$('#glow').parentElement.hidden=!!current.inside;$('#hoverPreview').hidden=!current.hover;$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base','text'])$('#'+k).value=owner(k)[k];for(const [k,,,,,unit] of fields){$('#'+k).value=owner(k)[k];$('#'+k).previousElementSibling.querySelector('output').textContent=owner(k)[k]+unit}update()}
+function controls(){paletteControls();$('#curveRow').hidden=!current.hasCurve;$('#curve input[value="'+settings.curve+'"]').checked=true;$('#glow').parentElement.hidden=!!current.inside;$('#hoverPreview').hidden=!current.hover;$('#speed').max=current.maxPeriod;specialControls();for(const k of ['label','primary','secondary','base','text'])$('#'+k).value=settings[k];for(const [k,,,,,unit] of fields){$('#'+k).value=settings[k];$('#'+k).previousElementSibling.querySelector('output').textContent=settings[k]+unit}render()}
 function select(e){
  if(current!==e){
   $('#hoverPreview').setAttribute('aria-pressed','false');
@@ -207,10 +228,14 @@ function select(e){
  tip($('#hoverPreview'),$('#hoverPreview').getAttribute('aria-pressed')==='true'?'结束悬停预览':'预览悬停');
  current=e;
  syncExportOptions(e.id);
- settings=cache[e.id]??=defaults(e);
+ settings=cache[e.id]??=restore(e,readStored(draftPrefix+e.id));
+ writeStored(selectionKey,e.id);
+ const url=new URL(location.href);
+ if(url.searchParams.has('preset') && url.searchParams.get('preset')!==e.id){
+  url.searchParams.set('preset',e.id);history.replaceState(history.state,'',url);
+ }
  for(const tile of document.querySelectorAll('.tile'))tile.setAttribute('aria-pressed',tile.dataset.id===e.id);
  controls();
- if($('dialog').open)$('textarea').value=exportCode();
 }
 function tiles(){
  const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);
@@ -221,7 +246,7 @@ function tiles(){
   tile.innerHTML='<span class="thumb" aria-hidden="true"><div></div></span>';
   const thumb=tile.querySelector('.thumb div');
   thumb.innerHTML=e.html.replace('<button ','<span ').replace('</button>','</span>');
-  paint(thumb.firstElementChild,e,defaults(e),sharedDefaults);
+  paint(thumb.firstElementChild,e,defaults(e));
   thumb.firstElementChild.toggleAttribute('data-hover-preview',e.hover);
   tile.onclick=()=>select(e);
   grid.append(tile);
@@ -235,12 +260,11 @@ $('#hoverPreview').onclick=()=>{
  $('#sample button').toggleAttribute('data-hover-preview',on);
  tip($('#hoverPreview'),on?'结束悬停预览':'预览悬停');
 };
-for(const k of ['label','primary','secondary','base','text'])$('#'+k).oninput=e=>{owner(k)[k]=e.target.value;update()};
+for(const k of ['label','primary','secondary','base','text'])$('#'+k).oninput=e=>{settings[k]=e.target.value;update()};
 $('#curve').onchange=e=>{settings.curve=e.target.value;update()};
 $('#reset').onclick=()=>{
- Object.assign(shared,sharedDefaults);
  settings=cache[current.id]=defaults(current);
- controls();
+ persist();controls();
 };
 function magnify(step){
  const canvas=$('.canvas'),scale=$('#scale');
