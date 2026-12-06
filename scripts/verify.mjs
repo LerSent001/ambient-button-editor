@@ -378,7 +378,7 @@ try {
  await visit('./?reload=drafts','.tile');
  assert.deepEqual(await evaluate('('+inspectDrafts+')()'),expected);
  await evaluate("document.querySelector('[data-id=glasslens]').click();document.querySelector('#reset').click()");
- expected[draftIds.indexOf('glasslens')]=['Generate','14px','15px','#101116','7s','14','7'];
+ expected[draftIds.indexOf('glasslens')]=['Generate','14px','15px','#101116','14s','14','14'];
  assert.deepEqual(await evaluate('('+inspectDrafts+')()'),expected);
  const edgeError=await evaluate(`(()=>{
   let maxError=0;

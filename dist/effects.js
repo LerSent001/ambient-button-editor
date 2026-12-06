@@ -4,7 +4,7 @@ const effects = (() => {
   const presets = {
     krakenscatter:['#7458d8',10], prismhome:['#ffcc80',4.98], liquidsend:['#353538',3.34],
     shieldbloom:['#f389ff',5.2], risingmotes:['#e5d4ff',3.6],
-    glasslens:['#accaf5',7], grainwave:['#3cbeff',9], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
+    glasslens:['#accaf5',14], grainwave:['#3cbeff',9], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
   const list = [];
@@ -134,8 +134,8 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
  --fringe:calc(var(--lumen-dispersion,4) * .24%);
  --focus:calc(90% - var(--lumen-refraction,190) * .027%);
  background:
- radial-gradient(ellipse 59% 143% at calc(56% + 4% * sin(var(--$-phase) * 1turn)) -67%,transparent calc(var(--focus) - 7%),color-mix(in srgb,var(--lumen-secondary) 42%,transparent) calc(var(--focus) - var(--fringe)),color-mix(in srgb,var(--glow) 66%,transparent) var(--focus),transparent calc(var(--focus) + 6%)),
- radial-gradient(ellipse 52% 119% at 19% 148%,transparent calc(var(--focus) - 9%),color-mix(in srgb,var(--glow) 52%,transparent) var(--focus),color-mix(in srgb,var(--lumen-secondary) 42%,transparent) calc(var(--focus) + var(--fringe)),transparent calc(var(--focus) + 8%)),
+ radial-gradient(ellipse 59% 143% at calc(46% + 25% * sin(var(--$-phase) * 1turn)) -67%,transparent calc(var(--focus) - 7%),color-mix(in srgb,var(--lumen-secondary) 42%,transparent) calc(var(--focus) - var(--fringe)),color-mix(in srgb,var(--glow) 66%,transparent) var(--focus),transparent calc(var(--focus) + 6%)),
+ radial-gradient(ellipse 52% 119% at calc(48% + 26% * cos(var(--$-phase) * 1turn + .12turn)) calc(145% + 7% * sin(var(--$-phase) * 2turn)),transparent calc(var(--focus) - 9%),color-mix(in srgb,var(--glow) 52%,transparent) var(--focus),color-mix(in srgb,var(--lumen-secondary) 42%,transparent) calc(var(--focus) + var(--fringe)),transparent calc(var(--focus) + 8%)),
  linear-gradient(var(--angle),color-mix(in srgb,var(--glow) 41%,transparent),transparent 26% 62%,color-mix(in srgb,var(--lumen-secondary) 32%,transparent) 88%,transparent);
  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--glow) 46%,transparent),inset 0 -1px calc(2px + var(--lumen-refraction,190) * .018px) color-mix(in srgb,var(--lumen-secondary) 40%,transparent)}
 .$ lumen-glass-lens::before {content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset calc(var(--lumen-dispersion,4) * .16px) 1px 1px var(--glow)}
