@@ -150,7 +150,7 @@ function markup(){
  wrap.append(button);return wrap;
 }
 function code(){
- const install=current.id==='smokepill'?installLumenSmoke:current.id==='glasslens'?installLumenGlassLens:current.id==='grainwave'?installLumenVoicePixels:null;
+ const install=effectRenderer(current.id);
  return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'+(install?'\n<script>('+install.toString()+')()</script>':'');
 }
 function update(){
@@ -206,9 +206,11 @@ function select(e){
  }
  tip($('#hoverPreview'),$('#hoverPreview').getAttribute('aria-pressed')==='true'?'结束悬停预览':'预览悬停');
  current=e;
+ syncExportOptions(e.id);
  settings=cache[e.id]??=defaults(e);
  for(const tile of document.querySelectorAll('.tile'))tile.setAttribute('aria-pressed',tile.dataset.id===e.id);
  controls();
+ if($('dialog').open)$('textarea').value=exportCode();
 }
 function tiles(){
  const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);
@@ -259,8 +261,16 @@ $('#pause').onclick=()=>{paused=!paused;manualPlay=reducedMotion.matches;playbac
 reducedMotion.addEventListener('change',()=>{manualPlay=false;paused=reducedMotion.matches;playback()});
 playback();
 const format=$('#platform');
-$('#dialogPlatform').innerHTML=format.innerHTML;
+function syncExportOptions(id){
+ const options=exportOptions(id),previous=format.value;
+ for(const menu of [format,$('#dialogPlatform')]){
+  menu.replaceChildren(...options.map(([value,name])=>new Option(name,value)));
+  menu.value=options.some(([value])=>value===previous)?previous:'web';
+ }
+}
 function exportCode(){
+ if(!exportOptions(current.id).some(([value])=>value===format.value))throw Error('Unsupported export format');
+ if(['js','react','vue'].includes(format.value))return componentCode(format.value,markup(),current);
  const snippet=code();
  if(format.value==='web')return snippet;
  const button=$('#sample button');

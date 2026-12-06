@@ -4,19 +4,21 @@
 
 选择预设，修改文字、配色、动画周期、圆角、外部光晕和字号，点击「复制成品代码」，将整段代码粘贴进页面。预览默认放大到 200%，小屏自动适配可用宽度。缩放、点阵背景及播放控制仅作用于画布。文字、底色、字号和圆角随同一枚按钮跨预设共享。按钮高 48 px，圆角可从 0 px 直角连续调到 24 px 胶囊形。浏览器在本机自动保存共享设置与各款光效参数，刷新后可继续调整。「样式参数」旁的「重置样式」同时恢复共享按钮外观和当前预设的配色、运动规律及参数。手机上滚动到参数区时，画布会停靠在顶部。
 
-## Platforms and controls
+## 导出格式
 
-The editor opens in English. Switch languages with **EN / CN**. Choose an easing curve by its shape; hover or use keyboard focus for its name. Select an export platform next to the copy icon.
+顶部和代码窗口使用同一份选项。切换预设时会保留仍可用的格式，其他情况会选中该款的 HTML 代码。导出的文字、配色、圆角和动画参数取自当前预览。
 
-| Target | Use the copied code |
-| --- | --- |
-| Web | Paste the full snippet into your page. Smoke Pill, Grain Wave and Glass Lens include their offline renderers in an inline script. |
-| iOS · SwiftUI | Add the copied Swift file to your target. Use `LumenButton { /* action */ }` with the frame size at the top of the file. A transparent WKWebView renders the embedded button. |
-| Android · Java | Save as `LumenButton.java` and add your app's package declaration. Construct `new LumenButton(context)`, set an `OnClickListener`, and add the view to a layout. The generated size is in dp. |
+| 格式 | 用法 | 已验证预设 |
+| --- | --- | --- |
+| HTML + CSS | 将整段粘贴到 HTML 页面。 | 13 款 CSS 动效 |
+| HTML + CSS + JS | 将整段粘贴到允许执行脚本的页面。包含独立渲染器。 | Glass Lens、Smoke Pill、Grain Wave |
+| JavaScript | 保存为 `button.mjs`，导入 `createLumenButton`，用 `container.append(createLumenButton({ onClick }))` 挂载。 | 16 款 |
+| React (JSX) | 保存为 `LumenButton.jsx`，默认导入，在 React DOM 项目中使用 `<LumenButton onClick={handleClick} />`。 | 16 款 |
+| Vue | 保存为 `LumenButton.vue`，在 Vue 3 项目中导入并使用 `<LumenButton @click="handleClick" />`。 | 16 款 |
+| Swift · WebView | 将 Swift 文件加入 SwiftUI 项目，按文件顶部给出的 frame 挂载 `LumenButton { /* action */ }`。由 WKWebView 离线绘制。 | 13 款 |
+| Java · WebView | 保存为 `LumenButton.java` 并补上项目包名，使用 `new LumenButton(context)` 和 `setOnClickListener`。由 Android System WebView 离线绘制。 | 11 款 |
 
-Each mobile component contains the current HTML and CSS, and its procedural renderer where applicable. It runs offline inside the system web engine and forwards button activation to the app. Use a current WebKit or Android System WebView. Platform fonts, emoji and device scale can affect individual pixels. The original 14 presets were compiled and exercised on an iOS 26.4 simulator and an Android 16 emulator with System WebView 133.
-
-界面默认英文，可切换中文并记住选择。导出平台在右上角选择。Web 代码可直接粘贴进网页；SwiftUI 和 Android 组件使用内嵌 WebView 在 App 内离线绘制同一款按钮，点击会回调给宿主。演示倍率和编辑器网格不会进入导出结果。
+网页组件共用 CSS、Canvas 或 WebGL 渲染逻辑。React 和 Vue 指浏览器里的组件。移动端测试环境为 iOS 26.4 模拟器和 Android 16 模拟器（System WebView 133）。在这两个环境里，Kraken Scatter、Shield Bloom、Rising Motes 的光源位置偏移，因此这三款只提供网页格式。Android 测试中，Prismatic Refraction 和 Liquid Metal 的圆角光边还出现了断段，菜单也隐藏了这两款的 Java 导出。将网页格式自行放进同一 WebView 仍受该引擎影响。
 
 ## 本地运行
 

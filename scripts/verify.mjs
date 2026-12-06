@@ -201,20 +201,42 @@ async function checkEffects() {
   }
   assert(snippet.includes('试用 &lt;&amp;&gt; '+name),name+' clipboard');
   const platform=document.querySelector('#platform');
+  const expected=['web','js','react','vue'];
+  if(!['krakenscatter','shieldbloom','risingmotes'].includes(name)){
+   expected.push('ios');
+   if(!['prismhome','liquidsend'].includes(name))expected.push('android');
+  }
+  assert(Array.from(platform.options,o=>o.value).join()===expected.join(),name+' format availability');
+  assert(platform.innerHTML===document.querySelector('#dialogPlatform').innerHTML,name+' dialog formats');
+  const renderers=['glasslens','grainwave','smokepill'];
+  assert(platform.options[0].text===(renderers.includes(name)?'HTML + CSS + JS':'HTML + CSS'),name+' document dependencies');
   let iosDocument;
-  for(const kind of ['ios','android']){
+  for(const kind of expected.slice(1)){
    platform.value=kind;platform.dispatchEvent(new Event('change'));
+   assert(document.querySelector('#dialogPlatform').value===kind,name+' format sync');
    await navigator.clipboard.writeText('');document.querySelector('#copy').click();
-   let native='';
-   for(let attempt=0;attempt<30&&!native;attempt++){
-    await new Promise(r=>setTimeout(r,20));native=await navigator.clipboard.readText();
+   let source='';
+   for(let attempt=0;attempt<30&&!source;attempt++){
+    await new Promise(r=>setTimeout(r,20));source=await navigator.clipboard.readText();
    }
    if(kind==='ios'){
-    iosDocument=native.match(/private static let document = (#+)"""\n([\s\S]*?)\n"""\1/)[2];
-    assert(iosDocument.includes(snippet.replace('<button type="button"','<button type="submit"')),name+' iOS export');
+    iosDocument=source.match(/private static let document = (#+)"""\n([\s\S]*?)\n"""\1/)[2];
+    assert(iosDocument.includes(snippet.replace('<button type="button"','<button type="submit"')),name+' Swift export');
+   }else if(kind==='android'){
+    const chunks=[...source.matchAll(/html\.append\(("(?:[^"\\]|\\.)*")\);/g)];
+    assert(chunks.map(m=>JSON.parse(m[1])).join('')===iosDocument,name+' Java export');
+   }else if(kind==='js'){
+    const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+    try{
+     const {createLumenButton}=await import(url);
+     let clicks=0;
+     const root=createLumenButton({onClick:()=>clicks++});
+     assert(root.querySelector('button').textContent===main.textContent,name+' JS label');
+     root.querySelector('button').click();
+     assert(clicks===1,name+' JS click');
+    }finally{URL.revokeObjectURL(url)}
    }else{
-    const chunks=[...native.matchAll(/html\.append\(("(?:[^"\\]|\\.)*")\);/g)];
-    assert(chunks.map(m=>JSON.parse(m[1])).join('')===iosDocument,name+' Android export');
+    assert(source.includes(kind==='vue'?'<script setup>':'export default function LumenButton'),name+' component source');
    }
   }
   platform.value='web';platform.dispatchEvent(new Event('change'));
@@ -295,7 +317,7 @@ try {
  assert.deepEqual(await evaluate('('+draftPosition+')()'),['90','90deg','Saved','52','6.3']);
  assert(await evaluate("code().includes('--lumen-direction: 90deg')"));
  const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,16);assert(names.includes('grainwave'));
- console.log(names.length+' presets: '+3*names.length+' clipboard exports, native document parity, independent HTML, five animation samples, timing and dimensions passed.');
+ console.log(names.length+' presets: verified format menus, clipboard exports, standalone HTML and JavaScript, mobile document parity, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');
  await command('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -318,6 +340,16 @@ try {
  await command('Emulation.setEmulatedMedia',{features:[]});
  await visit('./?preset=tesla','.tile');
  assert.equal(await evaluate("document.querySelector('.tile[aria-pressed=true]').dataset.id"),'spectral');
+ const switches=await evaluate(`(()=>{
+  const menu=document.querySelector('#platform'),dialog=document.querySelector('#dialogPlatform');
+  const select=id=>document.querySelector('[data-id="'+id+'"]').click();
+  select('spectral');menu.value='android';menu.dispatchEvent(new Event('change'));
+  select('glasslens');const retained=menu.value;
+  select('prismhome');const fallback=menu.value;
+  dialog.value='ios';dialog.dispatchEvent(new Event('change'));
+  select('shieldbloom');return [retained,fallback,menu.value,dialog.value];
+ })()`);
+ assert.deepEqual(switches,['android','web','web','web']);
  const sharedFace=await evaluate(`(()=>{
   const input=(key,value)=>{const el=document.getElementById(key);el.value=value;el.dispatchEvent(new Event('input'))};
   input('label','同一枚按钮');input('radius','19');input('size','18');input('base','#272334');

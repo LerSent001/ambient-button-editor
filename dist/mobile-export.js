@@ -52,6 +52,7 @@ ${html}
 """${delimiter}
 }`;
  }
+ if(platform!=='android')throw Error('Unknown mobile export');
  // Each Java string must fit inside the class-file modified UTF-8 limit.
  const chunks=html.match(/[\s\S]{1,8000}/gu);
  return `// LumenButton.java — add your app's package declaration above these imports.

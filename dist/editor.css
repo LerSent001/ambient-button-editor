@@ -48,7 +48,7 @@ header svg,.viewtools svg,.panel-head svg,.codebtn svg,dialog svg{width:18px;hei
 @media(min-width:761px) and (max-width:1000px){main{grid-template-columns:238px minmax(218px,1fr) 238px}.thumb div{transform:scale(.59)}}
 @media(max-width:760px){.header-tools{gap:4px}.header-tools .divider{display:none}header{height:auto;min-height:55px;flex-wrap:wrap;gap:4px 8px;padding-block:6px}header h1{display:none}header>.divider{display:none}.header-tools a,.header-tools button{min-width:28px}.tile{min-width:130px;width:130px}.thumb div{transform:scale(.7)}}
 
-@media(max-width:760px){#platform{width:70px;padding-inline:4px}#languages{gap:0}.header-tools a{min-width:26px}.header-tools [data-lang]{padding-inline:4px}}
+@media(max-width:760px){#platform{width:auto;padding-inline:5px}#languages{gap:0}.header-tools a{min-width:26px}.header-tools [data-lang]{padding-inline:4px}}
 
 /* A folded spectrum, contained in a circular mark. */
 .logo{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:50%}
