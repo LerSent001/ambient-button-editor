@@ -53,6 +53,13 @@ async function checkEffects() {
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
   for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well,.ls-fluid'))layers.push([node,'::before'],[node,'::after']);
   for(const node of button.querySelectorAll('.hs-soft,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
+  const glass=button.querySelector('lumen-glass-lens');
+  if(glass){
+   glass.paintFrame();
+   const c=glass.querySelector('canvas');
+   assert(c,'missing glass renderer');
+   return c.hidden?getComputedStyle(glass).backgroundImage+getComputedStyle(glass).boxShadow+getComputedStyle(glass,'::before').boxShadow:c.toDataURL();
+  }
   const voice=button.querySelector('lumen-voice-pixels');
   if(voice){
    voice.paintFrame();
@@ -246,7 +253,7 @@ try {
  await visit('./?preset=shieldbloom','.tile');
  assert.deepEqual(await evaluate('('+draftPosition+')()'),['90','90deg','Saved','52','6.3']);
  assert(await evaluate("code().includes('--lumen-direction: 90deg')"));
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,15);assert(names.includes('grainwave'));
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,16);assert(names.includes('grainwave'));
  console.log(names.length+' presets: '+3*names.length+' clipboard exports, native document parity, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');

@@ -4,7 +4,7 @@ const effects = (() => {
   const presets = {
     krakenscatter:['#7458d8',10], prismhome:['#ffcc80',4.98], liquidsend:['#353538',3.34],
     shieldbloom:['#f389ff',5.2], risingmotes:['#e5d4ff',3.6],
-    grainwave:['#3cbeff',9], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
+    glasslens:['#accaf5',7], grainwave:['#3cbeff',9], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
   const list = [];
@@ -74,7 +74,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 }`.trim().replaceAll('$', cls);
     if (source.includes("github.com/magicuidesign/") || id==="deployglints") css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
     const study=edgeStudies.ids.includes(id);
-    const surface=id==='grainwave' ? '<lumen-voice-pixels></lumen-voice-pixels>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : '';
+    const surface=id==='glasslens' ? '<lumen-glass-lens></lumen-glass-lens>' : id==='grainwave' ? '<lumen-voice-pixels></lumen-voice-pixels>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
@@ -96,6 +96,9 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
         }
         if(id==='risingmotes')control('count','粒子数量',6,44,28,'','');
       }
+    } else if(id==='glasslens'){
+      control('refraction','折射强度',0,350,190,'','');
+      control('dispersion','色散',0,12,4,'','');
     } else if(id==='grainwave'){
       control('grain','颗粒尺寸',.5,2,1,'','');
       control('radiance','颗粒辉光',0,100,60,'%','');
@@ -124,6 +127,18 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ .sp-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:1.7px;box-sizing:border-box;background:var(--arc);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
+  add('glasslens','Glass Lens','混合光效','#f4ece6','https://x.com/imbabybrooklyn/status/2129279745951207654','Glassen 玻璃光学着色器。圆角玻璃折射局部流动的反光。',`
+@property --$-phase {syntax:"<number>";inherits:false;initial-value:0}
+.$ {overflow:hidden;box-shadow:none}
+.$ lumen-glass-lens {position:absolute;inset:0;border-radius:inherit;display:block;overflow:hidden;
+ animation:$-reflect var(--speed) var(--lumen-curve,linear) infinite;
+ --angle:calc(135deg + 24deg * sin(var(--$-phase) * 1turn));
+ background:linear-gradient(var(--angle),color-mix(in srgb,var(--glow) 41%,transparent),transparent 26% 62%,color-mix(in srgb,var(--lumen-secondary) 32%,transparent) 88%,transparent);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--glow) 46%,transparent),inset 0 -1px calc(2px + var(--lumen-refraction,190) * .018px) color-mix(in srgb,var(--lumen-secondary) 40%,transparent)}
+.$ lumen-glass-lens::before {content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset calc(var(--lumen-dispersion,4) * .16px) 1px 1px var(--glow)}
+.$ canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
+.$ canvas[hidden]{display:none}
+@keyframes $-reflect {to{--$-phase:1}}`);
   add('grainwave','Grain Wave','内部氛围光','#ff4678','https://libraries.dev/voice','Voice Glow 的深色 Pill / Dither，按原站演示语音循环。',`
 @property --$-phase {syntax:"<number>";inherits:false;initial-value:0}
 .$ {overflow:hidden}

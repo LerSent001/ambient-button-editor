@@ -10,7 +10,7 @@ The editor opens in English. Switch languages with **EN / CN**. Choose an easing
 
 | Target | Use the copied code |
 | --- | --- |
-| Web | Paste the full snippet into your page. Grain Wave also includes its offline Canvas renderer in an inline script. |
+| Web | Paste the full snippet into your page. Grain Wave and Glass Lens include their offline renderers in an inline script. |
 | iOS · SwiftUI | Add the copied Swift file to your target. Use `LumenButton { /* action */ }` with the frame size at the top of the file. A transparent WKWebView renders the embedded button. |
 | Android · Java | Save as `LumenButton.java` and add your app's package declaration. Construct `new LumenButton(context)`, set an `OnClickListener`, and add the view to a layout. The generated size is in dp. |
 
@@ -82,3 +82,9 @@ Shield Bloom 的默认亮核在底边的直线段内来回，采用 [tween.js �
 | Deploy Glints | 两束反光横向往返，同时转过按钮上下沿。可调光束开角与入光时长。 | [Jhey 的旋光按钮](https://x.com/jh3yy/status/1720595836608872892) |
 
 Spectral Edge 依据 [Sean 的 AI Glow Button](https://x.com/seanaiux/status/2122693663885344982) 分层绘制亮边、近光和扩散光。Prism Orbit 在悬停时显现与光边同相位的柔光，参考 [SVGator 渐变光边按钮](https://www.svgator.com/animation-templates/ui-elements/gradient-border-glow-animated-button-template)。
+
+## Glass Lens
+
+一层覆盖共享按钮的圆角玻璃。采用 Brooklyn Nicholson 的 [Glassen 0.1.0 光学着色器](https://github.com/OutThisLife/glassen)，保留七次分色采样、倒角和两组镜面高光。按钮用局部流动的程序化反光作为折射输入，文字独立绘制。折射和色散的默认值为 190 和 4，对应上游暗色预设。可调整双反光颜色、周期、曲线与圆角。[原帖](https://x.com/imbabybrooklyn/status/2129279745951207654) · [作者的移植说明](https://glassen.mintlify.app/porting)
+
+复制的代码内嵌 WebGL 2 着色器和 MIT 许可，离线可用。WebGL 2 不可用时，CSS 绘制简化玻璃高光。同一页面的多个按钮共用一个 GPU 上下文。

@@ -149,7 +149,10 @@ function markup(){
  wrap.style.filter=outerGlow();
  wrap.append(button);return wrap;
 }
-function code(){return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'+(current.id==='grainwave'?'\n<script>('+installLumenVoicePixels.toString()+')()</script>':'')}
+function code(){
+ const install=current.id==='glasslens'?installLumenGlassLens:current.id==='grainwave'?installLumenVoicePixels:null;
+ return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'+(install?'\n<script>('+install.toString()+')()</script>':'');
+}
 function update(){
  persist();
  const sample=$('#sample'),old=sample.querySelector('button');
