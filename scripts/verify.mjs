@@ -134,8 +134,27 @@ async function checkEffects() {
    input('radius',14);cycle.play();
   }
   if(name==='glasslens'){
-   input('radius',0);
    const lens=document.querySelector('#sample lumen-glass-lens');
+   const reflectionClock=lens.getAnimations()[0];
+   reflectionClock.pause();
+   const centreLight=[];
+   for(let step=0;step<12;step++){
+    reflectionClock.currentTime=reflectionClock.effect.getTiming().duration*step/12;
+    lens.paintFrame();
+    if(lens.canvas.hidden)break;
+    const {width,height}=lens.canvas;
+    const {data}=lens.context.getImageData(Math.floor(width*.3),Math.floor(height*.3),Math.floor(width*.4),Math.floor(height*.4));
+    let sum=0;
+    for(let i=0;i<data.length;i+=4)sum+=.21*(data[i]-16)+.72*(data[i+1]-17)+.07*(data[i+2]-22);
+    centreLight.push(sum/(data.length/4));
+   }
+   // The original glass has a faint, moving reflection through its face.
+   // Catch both a flat centre and a bright wash at the default settings.
+   if(centreLight.length){
+    const low=Math.min(...centreLight),high=Math.max(...centreLight);
+    assert(low>6 && high<40 && high-low>2,'glass centre light: '+low+' to '+high);
+   }
+   input('radius',0);
    // Measure across each former diagonal at a fixed raster density. Comparing
    // two exports alone would pass even if both renderers had the same seam.
    const zoom=document.querySelector('#sample');
