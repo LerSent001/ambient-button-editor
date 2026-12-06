@@ -114,7 +114,7 @@ async function checkEffects() {
     for(let step=0;step<=32;step++){
      cycle.currentTime=cycle.effect.getTiming().duration*step/32;
      const style=getComputedStyle(bulb),x=parseFloat(style.left),y=parseFloat(style.top);
-     assert(Math.abs(y-zone.offsetHeight)<.1 && x>zone.offsetWidth*.25 && x<zone.offsetWidth*.75,'Shield core left bottom straight');
+     assert(Math.abs(y-zone.offsetHeight)<.1 && x>zone.offsetWidth/3 && x<zone.offsetWidth*2/3,'Shield core left bottom straight');
     }
    }
    input('radius',14);cycle.play();
@@ -233,6 +233,19 @@ try {
   assert.equal(await evaluate("document.querySelector('.tile[aria-pressed=true]').dataset.id"),'spectral');
   assert.equal(await evaluate("!!document.querySelector('.tile[data-id="+id+"]')"),false);
  }
+ // Reopen the actual pre-fix state without clicking Reset. The thumbnail uses
+ // defaults, whereas the main preview and exported code read the saved draft.
+ await evaluate(`localStorage.setItem('lumen.button-drafts.v1',JSON.stringify({opticsVersion:2,selected:'shieldbloom',shared:{label:'Saved'},drafts:{shieldbloom:{direction:80,depth:52,speed:6.3}}}))`);
+ await visit('./?preset=shieldbloom','.tile');
+ const draftPosition=()=>[document.querySelector('#fx-direction').value,
+  document.querySelector('#sample button').style.getPropertyValue('--lumen-direction'),
+  document.querySelector('#label').value,document.querySelector('#fx-depth').value,document.querySelector('#speed').value];
+ assert.deepEqual(await evaluate('('+draftPosition+')()'),['0','0deg','Saved','52','6.3']);
+ assert(await evaluate("code().includes('--lumen-direction: 0deg')"));
+ await evaluate("const direction=document.querySelector('#fx-direction');direction.value=90;direction.dispatchEvent(new Event('input'));");
+ await visit('./?preset=shieldbloom','.tile');
+ assert.deepEqual(await evaluate('('+draftPosition+')()'),['90','90deg','Saved','52','6.3']);
+ assert(await evaluate("code().includes('--lumen-direction: 90deg')"));
  const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,15);assert(names.includes('grainwave'));
  console.log(names.length+' presets: '+3*names.length+' clipboard exports, native document parity, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');

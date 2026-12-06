@@ -28,6 +28,7 @@ for(const [key,[title,easing]] of Object.entries(curves)){
 const storageKey = 'lumen.button-drafts.v1';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+const opticsVersion = Number(saved.opticsVersion) || 0;
 const requested = new URLSearchParams(location.search).get('preset') || saved.selected;
 const sharedDefaults={label:'Generate',base:'#101116',text:'#f5f5f8',focus:'#ffffff',radius:14,size:15};
 const shared={...sharedDefaults};
@@ -54,7 +55,7 @@ for (const effect of effects) {
  let draft=saved.drafts?.[effect.id];
  if (!draft || typeof draft !== 'object') continue;
  const value=defaults(effect);
- if(saved.opticsVersion!==2){
+ if(opticsVersion<2){
   draft={...draft};
   const oldSpeed={shieldbloom:3,deployglints:3.4,grainwave:5.6}[effect.id];
   if(draft.speed===oldSpeed)delete draft.speed;
@@ -69,10 +70,13 @@ for (const effect of effects) {
  for(const [key,,min,max] of fields)if(key in value && Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,key==='speed'?effect.maxPeriod:max);
  for(const {key,min,max} of effect.controls)if(Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,max);
  for(const {key} of effect.colors)if(/^#[0-9a-f]{6}$/i.test(draft.colors?.[key]))value.colors[key]=draft.colors[key];
+ // Earlier releases restored the old edge even after the bottom-centred revision.
+ // Migrate only this direction once; subsequent manual rotations are saved normally.
+ if(effect.id==='shieldbloom' && opticsVersion<3)value.direction=0;
  cache[effect.id]=value;
 }
 function persist(){
- try{localStorage.setItem(storageKey,JSON.stringify({opticsVersion:2,selected:current.id,shared,drafts:cache}))}catch{}
+ try{localStorage.setItem(storageKey,JSON.stringify({opticsVersion:3,selected:current.id,shared,drafts:cache}))}catch{}
 }
 function owner(key){return Object.hasOwn(shared,key)?shared:settings}
 for(const cat of ['全部类型',...new Set(effects.map(e=>e.category))])$('#category').add(new Option(t(cat),cat));

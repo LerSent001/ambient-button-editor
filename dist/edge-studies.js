@@ -302,8 +302,8 @@ ${metalEdge}`;
 @property --$-phase {syntax:"<angle>";inherits:true;initial-value:0deg}
 .$ .ls-zone {animation:$-tide var(--speed) var(--lumen-curve,linear) infinite;filter:blur(.65px)}
 .$ .ls-fluid {
- --t:var(--$-phase);--hot:calc(.23 * sin(var(--t)));
- --wake:calc(.19 * sin(var(--t) - 32deg));
+ --t:var(--$-phase);--hot:calc(.14 * sin(var(--t)));
+ --wake:calc(.12 * sin(var(--t) - 32deg));
  --straight:max(0px,calc(var(--along) - 2 * var(--r)));--shift:calc(-1 * var(--straight) * var(--center));
  width:calc(2.12 * var(--along) * var(--rx));height:calc(2.14 * var(--lumen-depth,65%) * var(--ry));
  transform:translate(-50%,-50%) rotate(var(--tangent))}
@@ -314,7 +314,7 @@ ${metalEdge}`;
  --paint:var(--glow) 5%,color-mix(in srgb,var(--glow) 65%,transparent) 43%,transparent 99%}
 .$ .ls-wake {--center:var(--hot);--rx:.37;--ry:.60;--outset:.1905;
  --paint:var(--lumen-secondary) 8%,color-mix(in srgb,var(--lumen-secondary) 63%,transparent) 49%,transparent 98%}
-.$ .ls-echo {--center:calc(var(--wake) - .12);--rx:.17;--ry:calc(.35 + .12 * sin(var(--t) + 40deg));--outset:.0942;
+.$ .ls-echo {--center:calc(var(--wake) - .07);--rx:.17;--ry:calc(.35 + .12 * sin(var(--t) + 40deg));--outset:.0942;
  --paint:color-mix(in srgb,var(--lumen-secondary) 68%,transparent),transparent 98%}
 .$ .ls-core {--center:var(--hot);--rx:calc(.21 + .05 * cos(var(--t)));--ry:.41;--outset:.137;
  --paint:#fff9fa 0%,color-mix(in srgb,var(--lumen-secondary) 40%,white) 36%,transparent 97%}
