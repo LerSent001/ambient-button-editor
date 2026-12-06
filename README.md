@@ -52,19 +52,19 @@ Smoke Pill 根据 MetalForge 公开预览独立重建；烟丝遮罩由 scripts/
 | Rising Motes | 依据按钮粒子发射器的做法编排独立光点，支持方向、6–44 个粒子与上升高度。 | [CSS Button Particles](https://bewelge.github.io/CSS-Button-Particles/) |
 | Kraken Scatter | 两次粒群加速之间有一段安静期。可调方向、光区高度、散射光与前景散景亮度。 | [Alyx 原帖与制作拆解](https://x.com/alyx_so/status/2127832748203126931) |
 
-两款光边沿用原片起始相位的 72 个 RGB 色标。按周长展开原片后，对十二处色带位置的变化做周期拟合，并从各段实际亮暗变化提取反射曲线。浏览器用这些曲线拉宽或收窄局部反光，让相邻的银亮带、色散和暗带在同一圈里各自变化。四条直边和四段圆角共用一条连续的周长坐标。
+棱镜光边沿用原片起始相位的 72 个 RGB 色标。按周长展开原片后，对十二处色带位置的变化做周期拟合，并从各段实际亮暗变化提取反射曲线。浏览器用这些曲线拉宽或收窄局部反光，让相邻的银亮带、色散和暗带在同一圈里各自变化。四条直边和四段圆角共用一条连续的周长坐标。
 
 棱镜和金属的细分反光色标由材质管理，面板可调整主光色和辅助色。「重置样式」恢复原配色，文字色与按钮底色可以在「共享按钮」调整。
 
-Shield Bloom 的亮核、余光和较宽的紫色光晕分别沿按钮圆角路径取位，靠按钮轮廓裁切。转动方向可以把它们移到侧边、顶边或四个圆角。Prismatic Footlight 的投光覆盖整条下沿，底部光晕和亮边共享同一组颜色及动画周期。
+Shield Bloom 恢复方向控件改版前的四层光形与相位，亮核、余光和紫色光晕分别沿按钮圆角路径取位，靠按钮轮廓裁切。转动方向可以把它们移到侧边、顶边或四个圆角。Prismatic Footlight 的投光覆盖整条下沿，底部光晕和亮边共享同一组颜色及动画周期。
 
 Kraken 原片的拆解说明作者在 EEVEE 中编排关键帧和速度变化，再以 Cycles 渲染体积散射和随速度变化的气泡。按钮将这种远近关系转译为 HTML + CSS。每个气泡只保存初始坐标、相位、轨道半径等参数。浏览器按当前时间计算其位移、大小与亮度，前景散景和背景散射光分层绘制。导出的按钮离线即可运行。
 
-Prismatic Refraction 和 Liquid Metal 的锐利反光与三层辉光共用同一条周长轨迹。窄层保留局部色散，宽层将亮带的颜色投向按钮外侧。两款材质保留各自的采样色标与默认周期。[AI Glow Button 光效参考](https://uberdesigner.ai/t/ai-glow-button)
+Prismatic Refraction 的光芯与三层辉光沿同一条轨迹流动，宽层把色散投到按钮外侧。液态金属参考 AI 球的 Chrome 与 Chromatic Metal，使用双条宽银白反射、石墨暗面及窄倒角；外溢光弱于棱镜。[AI 球材质预设](https://github.com/LerSent001/orb/blob/main/src/presets.ts) · [AI Glow Button 光效参考](https://uberdesigner.ai/t/ai-glow-button)
 
 ## Grain Wave
 
-错开的圆点在按钮底部组成两座近似对称的波峰，向中央靠拢，轻微起伏后再次分开。默认循环 5.6 秒，可调光区高度、颗粒间距、两种主色和运动曲线。[Voice 动态参考](https://x.com/Jakubantalik/status/2123457524070273426) · [Border Beam 颗粒参考](https://x.com/Jakubantalik/status/2127815385822945670)
+同一批圆点从两侧沿弧线流向中央，聚拢后快速抬升一次、缓慢回落，再各自分回两侧。默认 5.6 秒一圈，中央起伏按 Voice Glow 的 0.325 秒上升、0.86 秒回落适配，颗粒辉光默认 60%。可调整间距、波高和辉光。[Voice Glow 0.5.0](https://www.npmjs.com/package/voice-glow/v/0.5.0) · [Voice 动态参考](https://x.com/Jakubantalik/status/2123457524070273426) · [Border Beam 颗粒参考](https://x.com/Jakubantalik/status/2127815385822945670)
 
 ## Edge Tide
 

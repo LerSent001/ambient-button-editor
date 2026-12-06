@@ -40,11 +40,12 @@ const edgeStudies = (() => {
     if(ring(id)){
       const edges=['top','tr','right','br','bottom','bl','left','tl'];
       const sectors=edges.map(edge=>'<b class="ls-'+edge+'"></b>').join('');
-      const layers=['core','near','mid','far'].map(layer=>
+      const finishes=id==='liquidsend'?['core','mid','near','lip','far']:['core','near','mid','far'];
+      const layers=finishes.map(layer=>
         '<i class="ls-emission ls-'+layer+'"><i class="ls-optics"><i class="ls-track">'+sectors+'</i></i></i>');
       return '<i class="ls-rim-field">'+layers.join('')+'</i>';
     }
-    if(id==='shieldbloom')return '<i class="ls-zone"><b class="ls-fluid ls-wash"></b><b class="ls-fluid ls-wake"></b><b class="ls-fluid ls-core"></b></i>';
+    if(id==='shieldbloom')return '<i class="ls-zone"><b class="ls-fluid ls-wash"></b><b class="ls-fluid ls-wake"></b><b class="ls-fluid ls-echo"></b><b class="ls-fluid ls-core"></b></i>';
     const layers = id==='krakenscatter'
       ? '<b class="ls-kraken-volume"></b><b class="ls-far">'+bubbleCloud(64,378,false)+'</b><b class="ls-bokeh">'+bubbleCloud(14,835,true)+'</b>'
       : motes();
@@ -176,8 +177,25 @@ const edgeStudies = (() => {
     ].join('\n');
     // Resolve each mixed colour once on the common track; all eight gradient
     // sectors inherit the computed colour instead of repeating the same mix.
+    function coat(hex,i){
+      const original=`color-mix(in srgb,var(--ink-${exposure[i]}) var(--$-shine${profile.response[i]}),var(--ink-${hex}))`;
+      if(id!=='liquidsend')return original;
+      // Two reflected softboxes across a polished graphite shell. The broad
+      // shoulders stay silver while the narrow specular cores approach white.
+      const at=i/rest.length;
+      const reflection=(center,width)=>{
+        const distance=Math.abs(at-center);
+        return Math.exp(-Math.pow(Math.min(distance,1-distance)/width,4));
+      };
+      const level=(12 + 33*reflection(.17,.24) + 54*reflection(.18,.11)
+        - 31*reflection(.048,.033) + 28*reflection(.017,.017)
+        + 26*reflection(.70,.20) + 59*reflection(.68,.068)
+        - 17*reflection(.79,.024) + 38*reflection(.838,.024)).toFixed(2);
+      const silver=`color-mix(in srgb,var(--mirror) clamp(0%,calc(${level}% + .16 * var(--$-shine${profile.response[i]})),100%),var(--graphite))`;
+      return `color-mix(in srgb,${silver} 95%,${original})`;
+    }
     const material=[
-      ...rest.map((hex,i)=>`--$-coat${i}:color-mix(in srgb,var(--ink-${exposure[i]}) var(--$-shine${profile.response[i]}),var(--ink-${hex}));`),
+      ...rest.map((hex,i)=>`--$-coat${i}:${coat(hex,i)};`),
       ...profile.shift.map((row,i)=>`--$-offset${i}:calc(${i}/12 + .78 * (${harmonic(row)}));`),
       ...profile.light.map((row,i)=>`--$-shine${i}:clamp(0%,calc(100% * (${harmonic(row)})),100%);`)
     ].join('\n');
@@ -188,6 +206,18 @@ const edgeStudies = (() => {
     });
     stops.push(stops[0].replace('var(--$-offset0)','(1 + var(--$-offset0))'));
     const metalEdge=id==='liquidsend' ? `
+.$ {--mirror:color-mix(in srgb,var(--glow) 57%,white);--graphite:color-mix(in srgb,var(--lumen-secondary) 73%,rgb(52 58 67))}
+/* Each slice reflects a different direction of the same environment, like
+   the changing surface normal across a rounded strip of polished chrome. */
+.$ .ls-rim-field .ls-far {opacity:.16;filter:blur(2.5px)}
+.$ .ls-rim-field .ls-mid,.$ .ls-rim-field .ls-near,.$ .ls-lip {mix-blend-mode:normal;opacity:1}
+.$ .ls-rim-field .ls-mid {z-index:3;--facet:.026;filter:blur(.16px) brightness(1.08)}
+.$ .ls-rim-field .ls-near {z-index:4;--facet:.078;filter:blur(.15px) brightness(1.14)}
+.$ .ls-lip {z-index:5;--facet:.137;filter:brightness(.84)}
+.$ .ls-mid .ls-optics {padding:calc(var(--lumen-rim) * .79)}
+.$ .ls-near .ls-optics {padding:calc(var(--lumen-rim) * .47)}
+.$ .ls-lip .ls-optics {padding:calc(var(--lumen-rim) * .18)}
+.$ :is(.ls-mid,.ls-near,.ls-lip) .ls-track {--travel:calc(var(--loop) * (var(--advance) + var(--facet) + tan(atan2(var(--lumen-direction,0deg),1turn))) + var(--h) / 2)}
 .$::before {content:"";position:absolute;z-index:3;pointer-events:none;inset:var(--lumen-rim);border-radius:max(0px,calc(var(--lumen-radius) - var(--lumen-rim)));
  padding:clamp(.5px,calc(var(--lumen-rim) * .42),.9px);background:linear-gradient(160deg,var(--ink-62647b),var(--ink-363f5e) 36%,var(--ink-1e1e24) 65%,var(--ink-707288));
  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
@@ -261,17 +291,27 @@ ${metalEdge}`;
 .$ .ls-axis {width:var(--along);height:var(--lumen-depth,48%);transform-origin:50% 100%;
  transform:translate(-50%,-100%) rotate(var(--tangent));container-type:size}
 `;
+  // The original bloom was painted on a 106% by 107% plane. Keep its
+  // four radial profiles and phase curves, positioning each on the contour.
   const shield=field+`
 @property --$-phase {syntax:"<angle>";inherits:true;initial-value:0deg}
-.$ .ls-zone {animation:$-tide var(--speed) var(--lumen-curve,linear) infinite}
-.$ .ls-fluid {--t:var(--$-phase);--drift:calc(.245 * sin(var(--t)) + .045 * sin(2 * var(--t) + 35deg));
- --shift:calc(var(--along) * var(--drift));transform:translate(-50%,-50%) rotate(var(--tangent));
- width:calc(var(--along) * .98);height:calc(var(--lumen-depth,65%) * 1.75);
- background:radial-gradient(ellipse closest-side,var(--glow),color-mix(in srgb,var(--glow) 65%,transparent) 42%,transparent 100%)}
-.$ .ls-wake {--t:calc(var(--$-phase) - 22deg);width:calc(var(--along) * (.67 + .07 * sin(var(--t))));height:var(--lumen-depth,65%);
- background:radial-gradient(ellipse closest-side,var(--lumen-secondary) 0%,color-mix(in srgb,var(--lumen-secondary) 62%,transparent) 38%,transparent 100%)}
-.$ .ls-core {width:calc(var(--along) * (.39 + .06 * cos(var(--t))));height:calc(var(--lumen-depth,65%) * .48);
- background:radial-gradient(ellipse closest-side,#fff9fa 0%,color-mix(in srgb,var(--lumen-secondary) 40%,white) 31%,transparent 100%)}
+.$ .ls-zone {animation:$-tide var(--speed) var(--lumen-curve,linear) infinite;filter:blur(.65px)}
+.$ .ls-fluid {
+ --t:var(--$-phase);--hot:calc(.34 * sin(var(--t)) + .06 * sin(2 * var(--t) + 65deg));
+ --wake:calc(.28 * sin(var(--t) - 32deg));--shift:calc(-1.06 * var(--along) * var(--center));
+ width:calc(2.12 * var(--along) * var(--rx));height:calc(2.14 * var(--lumen-depth,65%) * var(--ry));
+ transform:translate(-50%,-50%) rotate(var(--tangent))}
+.$ .ls-fluid::before {content:"";position:absolute;inset:0;
+ transform:translateY(calc(100% * var(--outset) / (2.14 * var(--ry))));
+ background:radial-gradient(ellipse closest-side,var(--paint))}
+.$ .ls-wash {--center:var(--wake);--rx:.56;--ry:calc(.96 + .09 * sin(2 * var(--t)));--outset:.244;
+ --paint:var(--glow) 5%,color-mix(in srgb,var(--glow) 65%,transparent) 43%,transparent 99%}
+.$ .ls-wake {--center:var(--hot);--rx:.37;--ry:.60;--outset:.1905;
+ --paint:var(--lumen-secondary) 8%,color-mix(in srgb,var(--lumen-secondary) 63%,transparent) 49%,transparent 98%}
+.$ .ls-echo {--center:calc(var(--wake) - .12);--rx:.17;--ry:calc(.35 + .12 * sin(var(--t) + 40deg));--outset:.0942;
+ --paint:color-mix(in srgb,var(--lumen-secondary) 68%,transparent),transparent 98%}
+.$ .ls-core {--center:var(--hot);--rx:calc(.21 + .05 * cos(var(--t)));--ry:.41;--outset:.137;
+ --paint:#fff9fa 0%,color-mix(in srgb,var(--lumen-secondary) 40%,white) 36%,transparent 97%}
 @keyframes $-tide {to{--$-phase:360deg}}
 `;
   const kraken=field+`

@@ -51,8 +51,8 @@ async function checkEffects() {
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
-  for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well,.gw-field,.gw-grains'))layers.push([node,'::before'],[node,'::after']);
-  for(const node of button.querySelectorAll('.gw-field,.gw-grains,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well,.ls-fluid'))layers.push([node,'::before'],[node,'::after']);
+  for(const node of button.querySelectorAll('.gw-field,.gw-haze,.gw-dot:nth-child(3),.gw-dot:last-child,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
    return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','maskImage','maskSize','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration','transitionDuration'].map(k=>s[k]).join('|');
@@ -90,6 +90,23 @@ async function checkEffects() {
    const period=Number(document.querySelector('#speed').value)*1000;
    assert(!interactive && live.getAnimations({subtree:true}).every(a=>a.playState==='running'),name+' should play on load');
    assert(snapshots(live,0)===snapshots(live,period),name+' discontinuous loop');
+   if(name==='grainwave'){
+    const grains=[...live.querySelectorAll('.gw-dot')];
+    const positions=phase=>{
+     for(const a of live.getAnimations({subtree:true}))a.currentTime=phase*period;
+     return grains.map(dot=>dot.getBoundingClientRect());
+    };
+    const spread=positions(0),joined=positions(.43),crest=positions(.46),settled=positions(.59),end=positions(1);
+    const scale=live.getBoundingClientRect().width/live.offsetWidth;
+    let vertical=0;
+    grains.forEach((dot,i)=>{
+     const towardCenter=i<grains.length/2?1:-1;
+     assert((joined[i].x-spread[i].x)*towardCenter>8*scale,'grain never traveled toward center');
+     assert(Math.abs(end[i].x-spread[i].x)<.05*scale,'grain missed starting position');
+     vertical+=(settled[i].y-crest[i].y)/scale;
+    });
+    assert(vertical/grains.length>2,'missing central rise and release');
+   }
    for(const a of live.getAnimations({subtree:true}))a.play();
   }
   const initialTiles=document.querySelector('#presets').innerHTML;
