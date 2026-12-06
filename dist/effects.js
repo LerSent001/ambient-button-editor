@@ -168,70 +168,6 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ canvas {display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .$ canvas:first-child {filter:blur(3.6px) saturate(1.25);opacity:var(--lumen-radiance,60%)}
 @keyframes $-voice {to{--$-phase:1}}`);
-  // The source rises from the lower lip, travels up both sides, then settles
-  // into a two-tone rim. The loop replaces the gesture and its release.
-  add('edgetide','Edge Tide','混合光效','#79e4ff','https://x.com/insporadesign/status/2125833315521380646','依据 sucodeee 的 SwiftUI Edge Glow，将底部聚光、双侧上行和全缘余辉编排成自动循环。',`
-.$ {
-  --cool:#9b8dff;
-  --ice:color-mix(in srgb,var(--glow) 38%,white);
-  --lilac:color-mix(in srgb,var(--cool) 45%,white);
-  --cycle:var(--speed) var(--lumen-curve,ease-in-out) infinite;
-  box-shadow:0 1px 3px color-mix(in srgb,var(--glow) 18%,transparent);
-  animation:$-spill var(--cycle);
-}
-.$::before,.$::after,.$ .eg-well,.$ .eg-wave {
-  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-}
-.$::before,.$::after {
-  box-shadow:inset 0 0 0 .75px var(--edge),inset 0 0 3px var(--edge),
-    inset 0 0 9px color-mix(in srgb,var(--edge) 52%,transparent),
-    0 0 3px color-mix(in srgb,var(--edge) 30%,transparent);
-}
-.$::before {
-  --edge:var(--glow);mask-image:linear-gradient(to top,black 8%,transparent 95%);
-  animation:$-lower var(--cycle);
-}
-.$::after {
-  --edge:var(--cool);mask-image:linear-gradient(to bottom,black 5%,transparent 88%);
-  animation:$-upper var(--cycle);
-}
-.$ .eg-well {overflow:hidden}
-.$ .eg-well::before {
-  content:"";position:absolute;inset:auto -4% 0;height:62%;transform-origin:center bottom;
-  background:
-    radial-gradient(ellipse 35% 26% at 54% 104%,var(--ice) 8%,var(--glow) 36%,transparent 100%),
-    radial-gradient(ellipse 29% 100% at 62% 107%,var(--glow),transparent 100%),
-    radial-gradient(ellipse 32% 112% at 36% 114%,var(--cool),transparent 97%),
-    radial-gradient(ellipse 72% 40% at 50% 112%,var(--ice),transparent 98%);
-  animation:$-gather var(--cycle);
-}
-.$ .eg-wave {
-  box-shadow:inset 2px 0 2px -1px var(--lilac),inset -2px 0 2px -1px var(--ice),
-    inset 5px 0 7px -3px var(--cool),inset -5px 0 7px -3px var(--glow);
-  mask-image:linear-gradient(to bottom,transparent 31%,black 50%,transparent 69%);
-  mask-size:100% 210%;mask-repeat:no-repeat;animation:$-rise var(--cycle);
-}
-@keyframes $-gather {
-  0%,100% {opacity:.8;transform:scale(.95,.5)}
-  15% {opacity:.83;transform:scale(1,.63)}
-  29%,31% {opacity:1;transform:scale(1.04,1)}
-  38%,88% {opacity:0;transform:scale(1.07,.84)}
-}
-@keyframes $-rise {
-  0%,27% {mask-position:50% 0%;opacity:0}
-  31% {mask-position:50% 9%;opacity:.9}
-  39% {mask-position:50% 88%;opacity:.92}
-  45%,100% {mask-position:50% 100%;opacity:0}
-}
-@keyframes $-spill {
-  0%,100% {box-shadow:0 1px 3px color-mix(in srgb,var(--glow) 18%,transparent)}
-  30% {box-shadow:0 2px 5px color-mix(in srgb,var(--glow) 38%,transparent)}
-  40% {box-shadow:0 0 2px color-mix(in srgb,var(--cool) 14%,transparent)}
-  65%,83% {box-shadow:0 -1px 4px color-mix(in srgb,var(--cool) 30%,transparent),0 1px 3px color-mix(in srgb,var(--glow) 24%,transparent)}
-}
-@keyframes $-lower {0%,100%{opacity:.34} 30%{opacity:.91} 39%{opacity:.25} 63%,82%{opacity:.78}}
-@keyframes $-upper {0%,27%,100%{opacity:0} 42%{opacity:.28} 65%,83%{opacity:.87}}
-`);
   for(const h of hoverStudies)add(h.id,h.name,h.category,h.primary,h.source,h.description,h.css,h);
   const studies = [
     ['krakenscatter','Kraken Scatter','Sparkle','#bea8ff','https://x.com/alyx_so/status/2127832748203126931','蓝紫雾光中，远处细亮的粒群随速度变化聚散，近处失焦的气泡在前景掠过。'],
@@ -272,5 +208,59 @@ BUTTON:is(:active,:focus-visible,[data-hover-preview]) .prism-aura {opacity:.82}
 @property --$-angle { syntax:"<angle>"; initial-value:35deg; inherits:false; }
 .$ { border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,conic-gradient(from var(--$-angle),#33505c 62%,var(--glow) 89%,white 92%,#33505c 94%) border-box; animation:$-track 2.3s var(--lumen-curve,linear) infinite; }
 @keyframes $-track { to { --$-angle:395deg; } }`);
+  // The source rises from the lower lip, travels up both sides, then settles
+  // into a two-tone rim. The loop replaces the gesture and its release.
+  add('edgetide','Edge Tide','混合光效','#79e4ff','https://x.com/insporadesign/status/2125833315521380646','依据 sucodeee 的 SwiftUI Edge Glow，将底部聚光、双侧上行和全缘余辉编排成自动循环。',`
+@property --$-phase {syntax:"<number>";inherits:true;initial-value:0}
+.$ {
+  --cool:#9b8dff;
+  --ice:color-mix(in srgb,var(--glow) 38%,white);
+  --lilac:color-mix(in srgb,var(--cool) 45%,white);
+  --turn:calc(var(--$-phase) * 1turn);
+  --pool:calc(.5 + .5 * cos(var(--turn) - .15turn));
+  --rise:calc(.5 + .5 * cos(var(--turn) - .38turn));
+  --rim:calc(.5 + .5 * cos(var(--turn) - .64turn));
+  --pool-light:calc(var(--pool) * var(--pool));
+  --rim-light:calc(var(--rim) * var(--rim));
+  box-shadow:0 1px 3px color-mix(in srgb,var(--glow) 18%,transparent);
+  animation:$-tide var(--speed) var(--lumen-curve,linear) infinite;
+}
+.$::before,.$::after,.$ .eg-well,.$ .eg-wave {
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+}
+.$::before,.$::after {
+  box-shadow:inset 0 0 0 .75px var(--edge),inset 0 0 3px var(--edge),
+    inset 0 0 9px color-mix(in srgb,var(--edge) 52%,transparent),
+    0 0 3px color-mix(in srgb,var(--edge) 30%,transparent);
+}
+.$::before {
+  --edge:var(--glow);mask-image:linear-gradient(to top,black 8%,transparent 95%);
+  opacity:calc(.16 + .58 * var(--pool-light) + .5 * var(--rim-light));
+}
+.$::after {
+  --edge:var(--cool);mask-image:linear-gradient(to bottom,black 5%,transparent 88%);
+  opacity:calc(.05 + .78 * var(--rim-light));
+}
+.$ .eg-well {overflow:hidden}
+.$ .eg-well::before {
+  content:"";position:absolute;inset:auto -4% 0;height:62%;transform-origin:center bottom;
+  background:
+    radial-gradient(ellipse 35% 26% at 54% 104%,var(--ice) 8%,var(--glow) 36%,transparent 100%),
+    radial-gradient(ellipse 29% 100% at 62% 107%,var(--glow),transparent 100%),
+    radial-gradient(ellipse 32% 112% at 36% 114%,var(--cool),transparent 97%),
+    radial-gradient(ellipse 72% 40% at 50% 112%,var(--ice),transparent 98%);
+  opacity:calc(.055 + .92 * var(--pool-light));
+  transform:scale(calc(1.055 - .075 * var(--pool)),calc(.46 + .54 * var(--pool)));
+}
+.$ .eg-wave {
+  box-shadow:inset 2px 0 2px -1px var(--lilac),inset -2px 0 2px -1px var(--ice),
+    inset 5px 0 7px -3px var(--cool),inset -5px 0 7px -3px var(--glow);
+  mask-image:linear-gradient(to bottom,transparent 31%,black 50%,transparent 69%);
+  mask-size:100% 210%;mask-repeat:no-repeat;
+  mask-position:50% calc(50% - 50% * cos(var(--turn) - .12turn));
+  opacity:calc(.92 * var(--rise) * var(--rise) * var(--rise));
+}
+@keyframes $-tide {to{--$-phase:1}}
+`);
   return list;
 })();

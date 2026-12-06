@@ -91,7 +91,7 @@ Shield Bloom 的默认亮核在底边的直线段内来回，采用 [tween.js �
 
 ## Edge Tide
 
-参考 sucodeee 的 SwiftUI Edge Glow 冰蓝／紫色段，底部内沿聚光，亮带沿两侧上行，最后整圈余光渐隐。默认每 7.25 秒自动循环，可调主辅光色、光区高度和周期。[Inspora 原帖](https://x.com/insporadesign/status/2125833315521380646)
+参考 sucodeee 的 SwiftUI Edge Glow 冰蓝／紫色段，底部内沿聚光，亮带沿两侧上行，两侧的光逐渐接入青紫色整圈余辉。余辉回落时，下一轮底光已经聚起。各层共用一个连续相位，默认每 7.25 秒循环，可调主辅光色、光区高度和周期。[Inspora 原帖](https://x.com/insporadesign/status/2125833315521380646)
 
 ## 悬停光效
 
