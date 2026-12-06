@@ -297,8 +297,9 @@ ${metalEdge}`;
 @property --$-phase {syntax:"<angle>";inherits:true;initial-value:0deg}
 .$ .ls-zone {animation:$-tide var(--speed) var(--lumen-curve,linear) infinite;filter:blur(.65px)}
 .$ .ls-fluid {
- --t:var(--$-phase);--hot:calc(.34 * sin(var(--t)) + .06 * sin(2 * var(--t) + 65deg));
- --wake:calc(.28 * sin(var(--t) - 32deg));--shift:calc(-1.06 * var(--along) * var(--center));
+ --t:var(--$-phase);--hot:calc(.23 * sin(var(--t)));
+ --wake:calc(.19 * sin(var(--t) - 32deg));
+ --straight:max(0px,calc(var(--along) - 2 * var(--r)));--shift:calc(-1 * var(--straight) * var(--center));
  width:calc(2.12 * var(--along) * var(--rx));height:calc(2.14 * var(--lumen-depth,65%) * var(--ry));
  transform:translate(-50%,-50%) rotate(var(--tangent))}
 .$ .ls-fluid::before {content:"";position:absolute;inset:0;

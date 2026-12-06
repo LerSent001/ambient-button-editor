@@ -73,7 +73,7 @@ public class LumenButton extends WebView {
         setBackgroundColor(Color.TRANSPARENT);
         setHorizontalScrollBarEnabled(false);
         setVerticalScrollBarEnabled(false);
-        setOverScrollMode(OVER_SCROLL_NEVER);
+        setOverScrollMode(OVER_SCROLL_NEVER);${snippet.includes('<lumen-voice-pixels>')?'\n        getSettings().setJavaScriptEnabled(true);':''}
         setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return activate(request.getUrl().toString());

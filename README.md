@@ -10,7 +10,7 @@ The editor opens in English. Switch languages with **EN / CN**. Choose an easing
 
 | Target | Use the copied code |
 | --- | --- |
-| Web | Paste the full HTML + CSS snippet into your page. |
+| Web | Paste the full snippet into your page. Grain Wave also includes its offline Canvas renderer in an inline script. |
 | iOS · SwiftUI | Add the copied Swift file to your target. Use `LumenButton { /* action */ }` with the frame size at the top of the file. A transparent WKWebView renders the embedded button. |
 | Android · Java | Save as `LumenButton.java` and add your app's package declaration. Construct `new LumenButton(context)`, set an `OnClickListener`, and add the view to a layout. The generated size is in dp. |
 
@@ -64,7 +64,9 @@ Prismatic Refraction 的光芯与三层辉光沿同一条轨迹流动，宽层�
 
 ## Grain Wave
 
-同一批圆点从两侧沿弧线流向中央，聚拢后快速抬升一次、缓慢回落，再各自分回两侧。默认 5.6 秒一圈，中央起伏按 Voice Glow 的 0.325 秒上升、0.86 秒回落适配，颗粒辉光默认 60%。可调整间距、波高和辉光。[Voice Glow 0.5.0](https://www.npmjs.com/package/voice-glow/v/0.5.0) · [Voice 动态参考](https://x.com/Jakubantalik/status/2123457524070273426) · [Border Beam 颗粒参考](https://x.com/Jakubantalik/status/2127815385822945670)
+使用 Jakub Antalik 的 MIT 开源 Voice Glow 0.5.0 深色 Pill / Dither 渲染器、七色光场和演示站的九秒语音信号。可改前两种光色、颗粒尺寸、辉光和播放周期。复制的代码内嵌 Canvas 绘制和许可，无需加载视频、音频或联网。原库以实时音量驱动，编辑器把那段示范语音循环用于可暂停、可变速的预览和导出。[Voice Glow 源码](https://github.com/Jakubantalik/Libraries.dev/tree/5dce62116d141d4d30b5ba52b9b2c98a565c8319/packages/voice-glow) · [原帖](https://x.com/Jakubantalik/status/2123457524070273426)
+
+Shield Bloom 的默认亮核在底边的直线段内来回，采用 [tween.js 的正弦缓入缓出](https://github.com/tweenjs/tween.js/blob/main/src/Easing.ts)，每圈 5.2 秒。Deploy Glints 的双束光采用 [Magic UI Border Beam 的路径运动](https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/border-beam.tsx)，以六秒绕过圆角，边线和模糊散光共用路径。
 
 ## Edge Tide
 

@@ -36,7 +36,7 @@ const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 const oldFaces={
  spectral:['Think with AI',13],horizonlight:['Generate',16],zenith:['Compose',14],silver:['Continue',14],
  lower:['Illuminate',14],smokepill:['Searching…',32],prism:['Prism Orbit',28],codewiki:['Search repos',28],
- dictation:['Transcribing',16],comet:['Comet',13],prismhome:['Home',30],liquidsend:['Send',30],
+ comet:['Comet',13],prismhome:['Home',30],liquidsend:['Send',30],
  grainshift:['Explore',15],shieldbloom:['Secure Shield',15],risingmotes:['Imagine',15],silk:['Refine',14],
  capsule:['Thinking',40],swarm:['Press anywhere',12],tesla:['Press anywhere',12],fireworks:['Press anywhere',12]
 };
@@ -51,9 +51,19 @@ if(previous){
 }
 const cache = Object.create(null);
 for (const effect of effects) {
- const draft=saved.drafts?.[effect.id];
+ let draft=saved.drafts?.[effect.id];
  if (!draft || typeof draft !== 'object') continue;
  const value=defaults(effect);
+ if(saved.opticsVersion!==2){
+  draft={...draft};
+  const oldSpeed={shieldbloom:3,deployglints:3.4,grainwave:5.6}[effect.id];
+  if(draft.speed===oldSpeed)delete draft.speed;
+  if(effect.id==='grainwave'){
+   delete draft.grain; // Old values were pixel spacing. Dither uses a cell-size multiplier.
+   if(draft.primary==='#69ead4')delete draft.primary;
+   if(draft.secondary==='#ee93cd')delete draft.secondary;
+  }
+ }
  if(effect.hasCurve && Object.hasOwn(curves,draft.curve))value.curve=draft.curve;
  for(const key of ['primary','secondary'])if(/^#[0-9a-f]{6}$/i.test(draft[key]))value[key]=draft[key];
  for(const [key,,min,max] of fields)if(key in value && Number.isFinite(draft[key]))value[key]=clamp(draft[key],min,key==='speed'?effect.maxPeriod:max);
@@ -62,7 +72,7 @@ for (const effect of effects) {
  cache[effect.id]=value;
 }
 function persist(){
- try{localStorage.setItem(storageKey,JSON.stringify({selected:current.id,shared,drafts:cache}))}catch{}
+ try{localStorage.setItem(storageKey,JSON.stringify({opticsVersion:2,selected:current.id,shared,drafts:cache}))}catch{}
 }
 function owner(key){return Object.hasOwn(shared,key)?shared:settings}
 for(const cat of ['全部类型',...new Set(effects.map(e=>e.category))])$('#category').add(new Option(t(cat),cat));
@@ -126,7 +136,7 @@ function markup(){
  wrap.style.filter=outerGlow();
  wrap.append(button);return wrap;
 }
-function code(){return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'}
+function code(){return markup().outerHTML+'\n\n<style>\n'+current.css+'\n</style>'+(current.id==='grainwave'?'\n<script>('+installLumenVoicePixels.toString()+')()</script>':'')}
 function update(){
  persist();
  const sample=$('#sample'),old=sample.querySelector('button');

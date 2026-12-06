@@ -52,7 +52,14 @@ async function checkEffects() {
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
   for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well,.ls-fluid'))layers.push([node,'::before'],[node,'::after']);
-  for(const node of button.querySelectorAll('.gw-field,.gw-haze,.gw-dot:nth-child(3),.gw-dot:last-child,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.hs-soft,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
+  const voice=button.querySelector('lumen-voice-pixels');
+  if(voice){
+   voice.paintFrame();
+   const pixels=Array.from(voice.querySelectorAll('canvas'),c=>c.toDataURL());
+   if(!pixels.length)throw Error('Voice renderer did not initialize');
+   return pixels.join('|')+getComputedStyle(voice.firstElementChild).opacity;
+  }
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
    return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','maskImage','maskSize','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration','transitionDuration'].map(k=>s[k]).join('|');
@@ -65,7 +72,7 @@ async function checkEffects() {
   // Reset ensures the same baseline when the suite runs twice.
   document.querySelector('#reset').click();
   const curve=document.querySelector('#curve'), row=document.querySelector('#curveRow');
-  assert(row.hidden===(name==='smokepill'),name+' motion control visibility');
+  assert(row.hidden===(['smokepill','grainwave'].includes(name)),name+' motion control visibility');
   assert(!document.querySelector('#palette [data-paint^="ink-"],#focus'),name+' obsolete controls');
   if(!row.hidden){
    const original=document.querySelector('#sample button');
@@ -91,23 +98,26 @@ async function checkEffects() {
    assert(!interactive && live.getAnimations({subtree:true}).every(a=>a.playState==='running'),name+' should play on load');
    assert(snapshots(live,0)===snapshots(live,period),name+' discontinuous loop');
    if(name==='grainwave'){
-    const grains=[...live.querySelectorAll('.gw-dot')];
-    const positions=phase=>{
-     for(const a of live.getAnimations({subtree:true}))a.currentTime=phase*period;
-     return grains.map(dot=>dot.getBoundingClientRect());
-    };
-    const spread=positions(0),joined=positions(.43),crest=positions(.46),settled=positions(.59),end=positions(1);
-    const scale=live.getBoundingClientRect().width/live.offsetWidth;
-    let vertical=0;
-    grains.forEach((dot,i)=>{
-     const towardCenter=i<grains.length/2?1:-1;
-     assert((joined[i].x-spread[i].x)*towardCenter>8*scale,'grain never traveled toward center');
-     assert(Math.abs(end[i].x-spread[i].x)<.05*scale,'grain missed starting position');
-     vertical+=(settled[i].y-crest[i].y)/scale;
-    });
-    assert(vertical/grains.length>2,'missing central rise and release');
+    const pixels=live.querySelector('lumen-voice-pixels');
+    assert(pixels?.querySelectorAll('canvas').length===2,'missing dither or halo canvas');
+    assert(new Set([0,.19,.57,.81].map(phase=>snapshots(live,phase*period))).size===4,'dither field did not evolve');
    }
    for(const a of live.getAnimations({subtree:true}))a.play();
+  }
+  if(name==='shieldbloom'){
+   const bulb=document.querySelector('#sample .ls-core');
+   const zone=document.querySelector('#sample .ls-zone');
+   const cycle=zone.getAnimations()[0];
+   cycle.pause();
+   for(const radius of [0,14,48]){
+    input('radius',radius);
+    for(let step=0;step<=32;step++){
+     cycle.currentTime=cycle.effect.getTiming().duration*step/32;
+     const style=getComputedStyle(bulb),x=parseFloat(style.left),y=parseFloat(style.top);
+     assert(Math.abs(y-zone.offsetHeight)<.1 && x>zone.offsetWidth*.25 && x<zone.offsetWidth*.75,'Shield core left bottom straight');
+    }
+   }
+   input('radius',14);cycle.play();
   }
   const initialTiles=document.querySelector('#presets').innerHTML;
   const advanced=document.querySelector('#moreColors');
@@ -192,7 +202,7 @@ async function checkEffects() {
    samples.add(b);
   }
   assert(samples.size>1,name+' static animation');
-  for(const animation of copy.getAnimations({subtree:true}).filter(a=>a.animationName)) assert(Math.abs(animation.effect.getTiming().duration-(animation.animationName.endsWith('dictation-spin')?2000*44/17:2000))<.05,name+' speed');
+  for(const animation of copy.getAnimations({subtree:true}).filter(a=>a.animationName)) assert(Math.abs(animation.effect.getTiming().duration-2000)<.05,name+' speed');
   for(const [key,changed] of [['primary','#cc1177'],['secondary','#1188dd']]){
    input(key,changed);
    assert([0,550,1100,1440,1700].some(t=>snapshots(live,t)!==snapshots(copy,t)),name+' inactive '+key);
@@ -218,12 +228,12 @@ try {
  await command('Page.bringToFront',{}); await command('Emulation.setFocusEmulationEnabled',{enabled:true});
  await command('Browser.grantPermissions',{origin:new URL(site).origin,permissions:['clipboardReadWrite','clipboardSanitizedWrite']});
  await visit('./','.tile');
- for(const id of ['zenith','horizonlight','grainshift','codewiki','nightripple']){
+ for(const id of ['zenith','horizonlight','dictation','grainshift','codewiki','nightripple']){
   await visit('./?preset='+id,'.tile');
   assert.equal(await evaluate("document.querySelector('.tile[aria-pressed=true]').dataset.id"),'spectral');
   assert.equal(await evaluate("!!document.querySelector('.tile[data-id="+id+"]')"),false);
  }
- const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,16);assert(names.includes('grainwave'));
+ const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,15);assert(names.includes('grainwave'));
  console.log(names.length+' presets: '+3*names.length+' clipboard exports, native document parity, independent HTML, five animation samples, timing and dimensions passed.');
  await visit('./?reload=1','.tile');
  assert.equal(await evaluate("document.querySelector('#label').value"),'试用 <&> comet');

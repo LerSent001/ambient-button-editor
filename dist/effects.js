@@ -3,9 +3,8 @@ const effects = (() => {
   // Palette anchors are actual painted stops, shadows or surfaces in each recipe.
   const presets = {
     krakenscatter:['#7458d8',10], prismhome:['#ffcc80',4.98], liquidsend:['#353538',3.34],
-    shieldbloom:['#f389ff',3], risingmotes:['#e5d4ff',3.6],
-    grainwave:['#ee93cd',5.6], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
-    dictation:['#be78ff',1.7],
+    shieldbloom:['#f389ff',5.2], risingmotes:['#e5d4ff',3.6],
+    grainwave:['#3cbeff',9], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
   const list = [];
@@ -72,13 +71,9 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 @media (prefers-reduced-motion: reduce) {
   .$:not([data-motion-preview]), .$:not([data-motion-preview]) *, .$:not([data-motion-preview]) *::after, .$:not([data-motion-preview]) *::before { animation: none !important; transition: none !important; }
 }`.trim().replaceAll('$', cls);
-    if (source.includes("github.com/magicuidesign/")) css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
-    const originalLicense = {
-      dictation: 'Copyright (c) 2026 dsh-siri-voice contributors',
-    }[id];
-    if (originalLicense) css = '/* '+"MIT License\n\nOWNER\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.".replace('OWNER',originalLicense)+' */\n'+css;
+    if (source.includes("github.com/magicuidesign/") || id==="deployglints") css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
     const study=edgeStudies.ids.includes(id);
-    const surface=id==='grainwave' ? grainSurface() : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : id==='dictation' ? '<i class="lumen-surface"></i>' : '';
+    const surface=id==='grainwave' ? '<lumen-voice-pixels></lumen-voice-pixels>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
@@ -101,15 +96,12 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
         if(id==='risingmotes')control('count','粒子数量',6,44,28,'','');
       }
     } else if(id==='grainwave'){
-      control('depth','光区高度',20,56,47,'%','@ .gw-field {height:VALUE}');
-      control('grain','颗粒间距',1.5,3.5,2.25,'px','');
+      control('grain','颗粒尺寸',.5,2,1,'','');
       control('radiance','颗粒辉光',0,100,60,'%','');
     } else if(id==='edgetide'){
       control('depth','光区高度',25,90,62,'%','@ .eg-well::before {height:VALUE}');
     } else if(id==='smokepill'){
       control('density','烟光浓度',20,100,100,'%','@::before {opacity:VALUE}');
-    } else if(id==='dictation'){
-      control('ring','光环宽度',0.5,4,1.5,'px','@ .lumen-surface {padding:VALUE}');
     } else if(category==='描边光边'){
       control('stroke','光边宽度',1,5,id==='prism'||id==='comet'?2:1,'px','@ {border-width:VALUE}');
     } else if(id==='lower'){
@@ -131,74 +123,14 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ .sp-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:1.7px;box-sizing:border-box;background:var(--arc);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
   add('spectral','Spectral Edge','描边光边','#74cfff',sean,'参照 Sean 的黑底按钮，将冷白、琥珀和彩色折射压在两段窄边上。',orbit);
-  // Each grain keeps its identity and its own orbit. The two streams share
-  // an envelope, with slight differences in spacing, travel time and lift.
-  function grainSurface(){
-    let seed=31415;
-    const noise=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-    const dots=[];
-    for(const side of [-1,1]){
-      for(let i=0;i<80;i++){
-        const u=((i%16)+noise())/16*2-1;
-        const layer=(Math.floor(i/16)+noise())/5;
-        const arch=Math.exp(-2.6*u*u);
-        const home=50+side*(30+u*15+noise()*2);
-        const middle=50+side*(u*13-2.6+noise()*3);
-        const values={
-          home:home+'cqw',middle:middle+'cqw',lane:side*u*8,
-          rest:-(3+arch*layer*48+noise()*7)+'cqh',
-          crest:-(5+arch*layer*82+noise()*7)+'cqh',
-          low:-(3+arch*layer*33+noise()*4)+'cqh',
-          bow:-(4+layer*30+15*Math.sin((u+1)*2.4))+'cqh',
-          lag:-.065*(1-layer)-.045*noise(),
-          drift:side*(.4+2.2*layer)+'cqw',
-          diam:(.68+noise()*.83)+'px',ink:(16+58*layer+noise()*19)+'%'
-        };
-        const style=Object.entries(values).map(([key,value])=>
-          '--gw-'+key+':'+String(value).replace(/(\d+\.\d{3})\d+/,'$1')).join(';');
-        dots.push('<b class="gw-dot" style="'+style+'"></b>');
-      }
-    }
-    return '<i class="gw-field"><i class="gw-haze gw-left"></i><i class="gw-haze gw-right"></i>'+dots.join('')+'</i>';
-  }
-  add('grainwave','Grain Wave','内部氛围光','#69ead4','https://x.com/Jakubantalik/status/2123457524070273426','底部两束粒流向中央汇聚，快速抬升、缓慢回落，随后向两侧散开。',`
+  add('grainwave','Grain Wave','内部氛围光','#ff4678','https://libraries.dev/voice','Voice Glow 的深色 Pill / Dither，按原站演示语音循环。',`
+@property --$-phase {syntax:"<number>";inherits:false;initial-value:0}
 .$ {overflow:hidden}
-.$ .gw-field {position:absolute;inset:auto 0 0;height:47%;container-type:size;pointer-events:none;
- --gain:var(--lumen-radiance,60%);--cool:var(--glow);--warm:#ee93cd;
- --ease:var(--lumen-curve,cubic-bezier(.42,0,.45,1))}
-.$ .gw-dot,.$ .gw-haze {
- position:absolute;left:0;bottom:0;display:block;
- --spacing:calc(var(--gw-lane,0) * (var(--lumen-grain,2.25px) - 2.25px));
- --outer:calc(var(--gw-home) + var(--spacing));--inner:calc(var(--gw-middle) + var(--spacing));
- translate:var(--outer) 0;transform:translateY(var(--gw-rest));
- animation:$-collect var(--speed) var(--ease) calc(var(--gw-lag,0) * var(--speed)) infinite,
-           $-lift var(--speed) var(--ease) calc(var(--gw-lag,0) * var(--speed)) infinite}
-.$ .gw-dot {
- --tone:color-mix(in oklch,var(--cool) var(--gw-ink),var(--warm));
- width:var(--gw-diam);height:var(--gw-diam);border-radius:50%;
- background-color:color-mix(in srgb,var(--tone) 78%,white);
- box-shadow:0 0 1px var(--tone),0 0 3px color-mix(in srgb,var(--tone) var(--gain),transparent),
- 0 0 6px color-mix(in srgb,var(--tone) calc(var(--gain) * .55),transparent)}
-.$ .gw-dot:nth-child(n+83){--tone:color-mix(in oklch,var(--warm) var(--gw-ink),var(--cool))}
-.$ .gw-haze {width:40cqw;height:90cqh;margin-left:-20cqw;margin-bottom:-35cqh;
- --gw-home:20cqw;--gw-middle:48cqw;--gw-drift:1cqw;--gw-rest:-3cqh;--gw-bow:-7cqh;--gw-low:-6cqh;--gw-crest:-17cqh;
- background:radial-gradient(ellipse closest-side,var(--cool),transparent);
- opacity:calc(var(--gain) * .64);filter:blur(2px)}
-.$ .gw-right {--gw-home:80cqw;--gw-middle:52cqw;--gw-drift:-1cqw;
- background:radial-gradient(ellipse closest-side,var(--warm),transparent)}
-@keyframes $-collect {
- 0%,100% {translate:var(--outer) 0}
- 43% {translate:var(--inner) 0}
- 59% {translate:calc(var(--inner) + var(--gw-drift)) 0}
-}
-@keyframes $-lift {
- 0%,100% {transform:translateY(var(--gw-rest))}
- 23%,78% {transform:translateY(var(--gw-bow))}
- 41% {transform:translateY(var(--gw-low))}
- 47% {transform:translateY(var(--gw-crest))}
- 62% {transform:translateY(var(--gw-low))}
-}
-`);
+.$ lumen-voice-pixels {display:block;position:absolute;inset:0;pointer-events:none;
+ animation:$-voice var(--speed) linear infinite}
+.$ canvas {display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.$ canvas:first-child {filter:blur(4.3px) saturate(1.3);opacity:var(--lumen-radiance,60%)}
+@keyframes $-voice {to{--$-phase:1}}`);
   // The source rises from the lower lip, travels up both sides, then settles
   // into a two-tone rim. The loop replaces the gesture and its release.
   add('edgetide','Edge Tide','混合光效','#79e4ff','https://x.com/insporadesign/status/2125833315521380646','依据 sucodeee 的 SwiftUI Edge Glow，将底部聚光、双侧上行和全缘余辉编排成自动循环。',`
@@ -293,14 +225,6 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 @media(hover:none){BUTTON:is(:focus,:hover) .prism-aura {opacity:.82}}
 BUTTON:is(:active,:focus-visible,[data-hover-preview]) .prism-aura {opacity:.82}
 @keyframes $-orbit { to { --$-angle:360deg; } }`);
-  add('dictation','Transcription Glow','混合光效','#6096ff',
-    'https://github.com/saul-dsh/dsh-siri-voice/blob/e1b5bc1aaef3c43f8d02a7220caac6356c760419/client.js',
-    '来自 DeepSeek Harness 语音输入插件的转写状态。底部内光每 1.7 秒呼吸一次，细蓝紫弧以独立的 4.4 秒周期绕行。',`
-.$ {overflow:hidden;border:0;box-shadow:inset 0 0 12px color-mix(in srgb,var(--glow) 12%,transparent);background:radial-gradient(140% 120% at 50% 100%,color-mix(in srgb,var(--glow) 10%,transparent),transparent 68%),var(--lumen-base);animation:$-breath var(--speed) ease-in-out infinite}
-.$ .lumen-surface {box-sizing:border-box;position:absolute;inset:0;border-radius:inherit;padding:1.5px;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
-.$ .lumen-surface::before {content:"";position:absolute;inset:-150%;background:conic-gradient(from 0deg,transparent 0 55%,color-mix(in srgb,var(--glow) 95%,transparent) 70%,#be78fff2 82%,transparent 96%);animation:$-spin calc(var(--speed) * 44 / 17) var(--lumen-curve,linear) infinite}
-@keyframes $-spin {to{transform:rotate(360deg)}}
-@keyframes $-breath {0%,100%{box-shadow:inset 0 0 12px color-mix(in srgb,var(--glow) 12%,transparent)}50%{box-shadow:inset 0 0 30px color-mix(in srgb,var(--glow) 34%,transparent)}}`);
   add('comet','Comet Rail','描边光边','#78eeff','https://codefronts.com/components/css-glowing-border-buttons/pure-css-animated-border-trace-button/','青白彗尾依次掠过四条边，尾端渐隐。',`
 @property --$-angle { syntax:"<angle>"; initial-value:35deg; inherits:false; }
 .$ { border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,conic-gradient(from var(--$-angle),#33505c 62%,var(--glow) 89%,white 92%,#33505c 94%) border-box; animation:$-track 2.3s var(--lumen-curve,linear) infinite; }
