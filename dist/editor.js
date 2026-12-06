@@ -102,6 +102,15 @@ function paint(button,e,values,face=shared){
  button.style.setProperty('--lumen-primary',values.primary);
  button.style.setProperty('--lumen-secondary',values.secondary);
  button.style.setProperty('--lumen-speed',values.speed+'s');
+ if(e.id==='liquidsend'){
+  const channels=hex=>hex.slice(1).match(/../g).map(c=>parseInt(c,16));
+  const mirror=channels(values.primary),fill=channels(values.secondary);
+  const white=channels(values.colors['paint-ffffff']||'#ffffff');
+  ['r','g','b'].forEach((key,i)=>{
+   button.style.setProperty('--lumen-metal-high-'+key,mirror[i]*.57+white[i]*.43);
+   button.style.setProperty('--lumen-metal-low-'+key,fill[i]*.73+[52,58,67][i]*.27);
+  });
+ }
  const easing=e.hasCurve && curves[values.curve][1];
  if(easing)button.style.setProperty('--lumen-curve',easing);
  else button.style.removeProperty('--lumen-curve');

@@ -42,6 +42,7 @@ const effects = (() => {
     rules = rules.replaceAll(` ${speed}s `, ' var(--lumen-speed) ');
     const colors=edgeStudies.samples(id);
     rules=exposePaints(rules,colors);
+    if(id==='liquidsend')colors.push({key:'paint-ffffff',initial:'#ffffff',title:'白色反光'});
     const baseRim=!/\.\$\s*\{[^}]*box-shadow\s*:/.test(rules);
     if(baseRim)colors.push({key:'outline',initial:'#ffffff',title:'基础边线'});
     colors.push({key:'halo',initial:color,title:'外晕色',follow:'primary'});

@@ -191,7 +191,12 @@ const edgeStudies = (() => {
         - 31*reflection(.048,.033) + 28*reflection(.017,.017)
         + 26*reflection(.70,.20) + 59*reflection(.68,.068)
         - 17*reflection(.79,.024) + 38*reflection(.838,.024)).toFixed(2);
-      const silver=`color-mix(in srgb,var(--mirror) clamp(0%,calc(${level}% + .16 * var(--$-shine${profile.response[i]})),100%),var(--graphite))`;
+      // Resolve the silver in sRGB channels. Nested color-mix with a clamped
+      // exposure can terminate WebKit's style resolver during gallery layout.
+      const shine=`tan(atan2(var(--$-shine${profile.response[i]}),100%))`;
+      const mix=`clamp(0,calc(${level}/100 + .16 * ${shine}),1)`;
+      const channel=(key,lo,hi)=>`calc(var(--lumen-metal-low-${key},${lo}) + (var(--lumen-metal-high-${key},${hi}) - var(--lumen-metal-low-${key},${lo})) * ${mix})`;
+      const silver=`rgb(${channel('r',52.73,244.17)} ${channel('g',54.35,243.60)} ${channel('b',58.97,250.44)})`;
       return `color-mix(in srgb,${silver} 95%,${original})`;
     }
     const material=[
@@ -206,7 +211,7 @@ const edgeStudies = (() => {
     });
     stops.push(stops[0].replace('var(--$-offset0)','(1 + var(--$-offset0))'));
     const metalEdge=id==='liquidsend' ? `
-.$ {--mirror:color-mix(in srgb,var(--glow) 57%,white);--graphite:color-mix(in srgb,var(--lumen-secondary) 73%,rgb(52 58 67))}
+
 /* Each slice reflects a different direction of the same environment, like
    the changing surface normal across a rounded strip of polished chrome. */
 .$ .ls-rim-field .ls-far {opacity:.16;filter:blur(2.5px)}
