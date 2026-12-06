@@ -34,12 +34,12 @@ const hoverStudies = (() => {
  radial-gradient(ellipse 28% 11px at 50% -4px,color-mix(in srgb,var(--lumen-secondary) 85%,transparent),transparent 95%);
  animation:$-gleam var(--speed) var(--lumen-curve,ease-in-out) infinite;animation-play-state:var(--running,paused)}
 @keyframes $-gleam {0%,100%{transform:translateX(-24%);opacity:.55}47%{transform:translateX(28%);opacity:1}}
-.$ .hs-enamel::after {content:"";position:absolute;inset:1px;border-radius:inherit;padding:1px;box-sizing:border-box;
+.$ .hs-enamel::after {content:"";position:absolute;inset:1px;border-radius:max(0px,calc(var(--lumen-radius) - 1px));padding:1px;box-sizing:border-box;
  background:conic-gradient(from var(--$-glint),transparent 0 60%,var(--lumen-secondary) 74%,#fff3f7 79%,transparent 88%);
  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:$-glint var(--speed) var(--lumen-curve,linear) infinite;animation-play-state:var(--running,paused)}
 @property --$-glint {syntax:"<angle>";inherits:false;initial-value:24deg}
 @keyframes $-glint {to{--$-glint:384deg}}
-.$ .hs-dust {position:absolute;inset:0}
+.$ .hs-dust {position:absolute;inset:0 min(var(--lumen-radius),50%)}
 .$ .hs-spark {position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;filter:blur(var(--soft));background:color-mix(in srgb,var(--lumen-secondary) 78%,white);box-shadow:0 0 3px var(--glow);
  animation:$-scatter var(--speed) var(--lumen-curve,linear) calc(var(--delay)*var(--speed)) infinite;animation-play-state:var(--running,paused)}
 @keyframes $-scatter {0%,100%{opacity:0}19%{opacity:.98}54%{opacity:.67}85%{opacity:.12}from{transform:translate(0,0) scale(.65)}to{transform:translate(var(--dx),var(--dy)) scale(.92)}}`

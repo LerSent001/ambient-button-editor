@@ -182,17 +182,25 @@ float orbContentCoverage(vec3 surface, float time) {
   vec4 U[7],P[4];
   const float worldHeight=600.;
   vec2 extent(){return worldHeight*resolution/resolution.y;}
-  // Analytic distance and outward normal of the shared rounded button.
+  // Exact silhouette; smooth optical depth where two flat faces meet inside.
   vec3 shapeField(vec2 p){
     vec2 q=abs(p)-extent()*.5+corner;
     vec2 outside=max(q,0.);
     float dist=length(outside)+min(max(q.x,q.y),0.)-corner;
-    vec2 n=length(outside)>.001?normalize(outside):(q.x>q.y?vec2(1,0):vec2(0,1));
-    return vec3(dist,n*sign(p));
+    if(length(outside)>0.)return vec3(dist,normalize(outside)*sign(p));
+    vec2 gap=max(-q,0.);
+    float span=max(length(gap),.0001);
+    // xy / hypot(x,y) tends to the nearest side on a flat and remains
+    // differentiable across the diagonal. Its gradient is (y³,x³)/span³.
+    vec2 weight=gap.yx/span;
+    vec2 slope=weight*weight*weight;
+    vec2 normal=slope/max(length(slope),.0001);
+    return vec3(-corner-gap.x*gap.y/span,normal*sign(p));
   }
   #define ORB_SHAPE_SCALE 1.0
   // A dark studio reflection with two folded strips of light. Only this local
   // source is sampled by the lens; the host page and its label remain native.
+  float square(float value){return value*value;}
   vec4 tap(vec2 uv){
     vec2 p=(uv-.5)*1086./worldHeight;
     float t=phase*6.2831853;
@@ -204,8 +212,8 @@ float orbContentCoverage(vec3 surface, float time) {
     float crest=-.23+.14*sweep+.053*fold;
     float foot=.26-.13*sweep+.078*sin(11.*x+.8*cos(t));
     float a=p.y-crest,b=p.y-foot;
-    float left=exp(-29.*pow(x+.34-.045*sin(t),2.));
-    float right=exp(-34.*pow(x-.35-.04*cos(t),2.));
+    float left=exp(-29.*square(x+.34-.045*sin(t)));
+    float right=exp(-34.*square(x-.35-.04*cos(t)));
     float pleat=.052+.043*fold;
     float top=left*(.32*exp(-a*a*85.)+.62*exp(-abs(a)*77.)+
                     .34*exp(-abs(a+pleat)*92.)+.17*exp(-abs(a+2.15*pleat)*74.));
@@ -229,8 +237,8 @@ float orbContentCoverage(vec3 surface, float time) {
     vec3 key=normalize(vec3(-.80+.10*sway,-.50,.32));
     vec3 fill=normalize(vec3(.85,.22+.19*cos(turn),.43));
     float k=max(0.,dot(reflected,key)), f=max(0.,dot(reflected,fill));
-    float left=exp(-9.*pow(uv.x+.38-.05*sway,2.));
-    float right=exp(-13.*pow(uv.x-.39+.042*sway,2.));
+    float left=exp(-9.*square(uv.x+.38-.05*sway));
+    float right=exp(-13.*square(uv.x-.39+.042*sway));
     float edge=exp(-depth/.006);
     float fresnel=edge*(.09+.32*left+.19*right)+.055*pow(grazing,3.);
     vec3 scatter=pearl*left*(.44*pow(k,3.)+.35*pow(k,25.))
@@ -248,7 +256,7 @@ float orbContentCoverage(vec3 surface, float time) {
     float illumination=.14*left*pow(k,4.)+.25*right*pow(f,4.)+.91*shoulder;
     // A wider transmitted lobe behind the caustic gives depth between the
     // hairline of the front face and the coloured focus on the inner lip.
-    float broad=exp(-pow((depth-arc+.012)/.085,2.));
+    float broad=exp(-square((depth-arc+.012)/.085));
     vec3 haze=(.24*broad+.10*exp(-abs(distanceToArc)*.52))*shoulder;
     // The back face echoes the front reflection. The separation opens on the
     // shoulder, then pinches shut, like a folded edge seen through thick glass.

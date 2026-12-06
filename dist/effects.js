@@ -73,7 +73,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 }`.trim().replaceAll('$', cls);
     if (source.includes("github.com/magicuidesign/") || id==="deployglints") css = '/* MIT License\n\nCopyright (c) Magic UI\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE. */\n' + css;
     const study=edgeStudies.ids.includes(id);
-    const surface=id==='smokepill' ? '<lumen-smoke-field></lumen-smoke-field>' : id==='glasslens' ? '<lumen-glass-lens></lumen-glass-lens>' : id==='grainwave' ? '<lumen-voice-pixels></lumen-voice-pixels>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : '';
+    const surface=id==='smokepill' ? '<lumen-smoke-field></lumen-smoke-field>' : id==='glasslens' ? '<lumen-glass-lens></lumen-glass-lens>' : id==='grainwave' ? '<lumen-voice-pixels></lumen-voice-pixels>' : id==='edgetide' ? '<i class="eg-well"></i><i class="eg-wave"></i>' : interaction ? interaction.surface : id==='spectral' ? '<i class="sp-aura"></i><i class="sp-aura sp-wide"></i>' : id==='lower' ? '<i class="foot-halo"></i>' : id==='prism' ? '<i class="prism-aura"></i>' : study ? edgeStudies.surface(id) : '';
     const html=`<button type="button" class="${cls}"><i class="lumen-light" aria-hidden="true">${surface}</i><span class="lumen-label">Generate</span></button>`;
     const controls=[];
     function control(key,title,min,max,initial,unit,rule) {
@@ -108,7 +108,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
     } else if(category==='描边光边'){
       control('stroke','光边宽度',1,5,id==='prism'||id==='comet'?2:1,'px','@ {border-width:VALUE}');
     } else if(id==='lower'){
-      control('spread','光晕扩散',2,12,5,'px','@::after {filter:blur(VALUE)}');
+      control('spread','光晕扩散',2,12,5,'px','@ .foot-halo {filter:blur(VALUE)}');
     } else {
       control('lift','光源高度',-12,12,0,'px','@::before {translate:0 VALUE}');
     }
@@ -120,7 +120,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
   const orbit = `
 @property --$-phase { syntax:"<angle>"; inherits:true; initial-value:12deg }
 .$ { --arc:conic-gradient(from var(--$-phase),#24222e 0deg 38deg,var(--glow) 56deg,#fbffff 65deg,#fffef1 81deg,#f8e79b 86deg,#ffab62 90deg,#b54e63 94deg,#45323c 102deg,#17161f 118deg 208deg,#6c50ef 229deg,#76cfff 238deg,#defcff 244deg,#fff8e9 252deg,#493239 270deg,#24222e 310deg);border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--arc) border-box;animation:$-orbit var(--speed) var(--lumen-curve,linear) infinite; }
-.$ .sp-aura {position:absolute;inset:-1px;border-radius:inherit;filter:blur(1.6px);opacity:.76}
+.$ .sp-aura {position:absolute;inset:calc(-1 * var(--lumen-stroke,1px));border-radius:inherit;filter:blur(1.6px);opacity:.76}
 .$ .sp-wide {filter:blur(5.5px);opacity:.43}
 .$ .sp-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:1.7px;box-sizing:border-box;background:var(--arc);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 @keyframes $-orbit {to{--$-phase:372deg}}`;
@@ -235,13 +235,17 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 @keyframes $-spin{to{--$-phase:426deg}}`);
   add('lower','Prismatic Footlight','混合光效','#85cfff',magic+'rainbow-button.tsx','复用三层背景与下沿投光，让移动色带只从底边透出。',`
 .$ {--strip:linear-gradient(90deg,var(--glow),#9385ff,#ffc986,#ffc1cb,var(--glow));border:1px solid transparent;background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,linear-gradient(#38383d 5%,#202126 55%,transparent) border-box,var(--strip) border-box;background-size:100% 100%,100% 100%,200% 100%;animation:$-flow var(--speed) var(--lumen-curve,linear) infinite}
-.$::after{content:"";position:absolute;top:calc(100% - 1.5px);left:calc(var(--lumen-radius) * .35);right:calc(var(--lumen-radius) * .35);height:3px;border-radius:50% / 35%;background:var(--strip);background-size:200% 100%;filter:blur(5px);animation:$-foot var(--speed) var(--lumen-curve,linear) infinite}
+.$ .foot-halo {position:absolute;inset:-1px;border-radius:inherit;filter:blur(5px)}
+.$ .foot-halo::before {content:"";position:absolute;inset:0;border-radius:inherit;box-sizing:border-box;padding:2px;
+ background:var(--strip);background-size:200% 100%;animation:$-foot var(--speed) var(--lumen-curve,linear) infinite;
+ mask:linear-gradient(to bottom,transparent 53%,#000 96%),linear-gradient(#000 0 0),linear-gradient(#000 0 0) content-box;
+ mask-composite:intersect,exclude}
 @keyframes $-flow{to{background-position:0 0,0 0,200% 0}}@keyframes $-foot{to{background-position:200% 0}}`);
   add('prism', 'Prism Orbit', '描边光边', '#ff93da', 'https://x.com/jh3yy/status/1767746216203333857', '多色光点沿封闭边缘旋转，中央保留暗色以衬托光边。', `
 @property --$-angle { syntax:"<angle>"; initial-value:0deg; inherits:true; }
 .$ { --orbit-colors:conic-gradient(from var(--$-angle),#7b7cff,#8af4ff,#e4ffac,#ffba76,var(--glow),#7b7cff); border:2px solid transparent; background:linear-gradient(var(--lumen-base),var(--lumen-base)) padding-box,var(--orbit-colors) border-box; box-shadow:-4px 0 14px #7066ff4a,4px 0 14px #ff639a35; animation:$-orbit var(--speed) var(--lumen-curve,linear) infinite; }
-.$ .prism-aura {position:absolute;inset:-2px;border-radius:inherit;filter:blur(3px);opacity:0;transition:opacity .28s ease-out}
-.$ .prism-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;background:var(--orbit-colors);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+.$ .prism-aura {position:absolute;inset:calc(-1 * var(--lumen-stroke,2px));border-radius:inherit;filter:blur(3px);opacity:0;transition:opacity .28s ease-out}
+.$ .prism-aura::before {content:"";position:absolute;inset:0;border-radius:inherit;padding:var(--lumen-stroke,2px);background:var(--orbit-colors);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 @media(hover:hover){BUTTON:hover .prism-aura {opacity:.82}}
 @media(hover:none){BUTTON:is(:focus,:hover) .prism-aura {opacity:.82}}
 BUTTON:is(:active,:focus-visible,[data-hover-preview]) .prism-aura {opacity:.82}

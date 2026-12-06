@@ -51,8 +51,8 @@ async function checkEffects() {
   if(button.querySelector('i')) layers.push([button.querySelector('i'),null],[button.querySelector('i'),'::before']);
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
-  for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well,.ls-fluid'))layers.push([node,'::before'],[node,'::after']);
-  for(const node of button.querySelectorAll('.hs-soft,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.hs-beam,.hs-enamel,.eg-well,.ls-fluid,.foot-halo'))layers.push([node,'::before'],[node,'::after']);
+  for(const node of button.querySelectorAll('.hs-soft,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam,.foot-halo'))layers.push([node,null]);
   const smoke=button.querySelector('lumen-smoke-field');
   if(smoke){
    smoke.paintFrame();
@@ -121,7 +121,7 @@ async function checkEffects() {
    const zone=document.querySelector('#sample .ls-zone');
    const cycle=zone.getAnimations()[0];
    cycle.pause();
-   for(const radius of [0,14,48]){
+   for(const radius of [0,1,6,14,24]){
     input('radius',radius);
     for(let step=0;step<=32;step++){
      cycle.currentTime=cycle.effect.getTiming().duration*step/32;
@@ -130,6 +130,32 @@ async function checkEffects() {
     }
    }
    input('radius',14);cycle.play();
+  }
+  if(name==='glasslens'){
+   input('radius',0);
+   const lens=document.querySelector('#sample lumen-glass-lens');
+   // Measure across each former diagonal at a fixed raster density. Comparing
+   // two exports alone would pass even if both renderers had the same seam.
+   const zoom=document.querySelector('#sample');
+   const transform=zoom.style.transform;
+   zoom.style.transform='scale('+4/devicePixelRatio+')';
+   const clock=lens.getAnimations()[0];clock.pause();
+   for(const time of [0,2700]){
+    clock.currentTime=time;lens.paintFrame();
+    if(lens.canvas.hidden)continue;
+    const {width:w,height:h}=lens.canvas;
+    const {data}=lens.context.getImageData(0,0,w,h);
+    let peak=0;
+    for(const right of [false,true])for(const bottom of [false,true]){
+     for(let d=8;d<h*.16;d++){
+      const x=right?w-1-d:d,y=bottom?h-1-d:d;
+      const side=(y*w+x+(right?-1:1))*4,cap=((y+(bottom?-1:1))*w+x)*4;
+      for(let c=0;c<3;c++)peak=Math.max(peak,Math.abs(data[side+c]-data[cap+c]));
+     }
+    }
+    assert(peak<40,'glass has a visible diagonal seam: '+peak);
+   }
+   zoom.style.transform=transform;input('radius',14);clock.play();
   }
   const initialTiles=document.querySelector('#presets').innerHTML;
   const advanced=document.querySelector('#moreColors');
@@ -253,8 +279,12 @@ try {
  }
  // Reopen the actual pre-fix state without clicking Reset. The thumbnail uses
  // defaults, whereas the main preview and exported code read the saved draft.
- await evaluate(`localStorage.setItem('lumen.button-drafts.v1',JSON.stringify({opticsVersion:2,selected:'shieldbloom',shared:{label:'Saved'},drafts:{shieldbloom:{direction:80,depth:52,speed:6.3}}}))`);
+ await evaluate(`localStorage.setItem('lumen.button-drafts.v1',JSON.stringify({opticsVersion:2,selected:'shieldbloom',shared:{label:'Saved',radius:48},drafts:{grainwave:{glow:24},shieldbloom:{direction:80,depth:52,speed:6.3}}}))`);
  await visit('./?preset=shieldbloom','.tile');
+ assert.equal(await evaluate("document.querySelector('#radius').value"),'24');
+ await evaluate("document.querySelector('[data-id=grainwave]').click()");
+ assert.equal(await evaluate("document.querySelector('#sample button').parentElement.style.filter"),'');
+ await evaluate("document.querySelector('[data-id=shieldbloom]').click()");
  const draftPosition=()=>[document.querySelector('#fx-direction').value,
   document.querySelector('#sample button').style.getPropertyValue('--lumen-direction'),
   document.querySelector('#label').value,document.querySelector('#fx-depth').value,document.querySelector('#speed').value];
@@ -307,7 +337,7 @@ try {
    const zone=document.querySelector('#sample .ls-zone'),marker=document.createElement('i');
    marker.style.cssText='position:absolute;left:50%;top:'+(id==='shieldbloom'?'50%':'100%')+';width:0;height:0';
    zone.querySelector(id==='shieldbloom'?'.ls-core':'.ls-axis').append(marker);
-   for(const radius of [0,14,48]){
+   for(const radius of [0,1,6,14,24]){
     const set=(key,value)=>{const e=document.querySelector(key);e.value=value;e.dispatchEvent(new Event('input'))};
     set('#radius',radius);
     for(let angle=0;angle<=360;angle+=15){

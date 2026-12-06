@@ -6,7 +6,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let current, settings, zoom=200, paused=reducedMotion.matches, manualPlay=false, toastTimer;
 const fields=[
  ['speed','动画周期',.5,20,.01,'s'],
- ['radius','圆角',0,48,1,'px'],
+ ['radius','圆角',0,24,1,'px'],
  ['glow','外部光晕',0,24,1,'px'],
  ['size','文字大小',12,28,1,'px']
 ];
@@ -46,7 +46,7 @@ if(previous){
  const legacy=oldFaces[last]||[];
  const defaultWord=last==='capsule'?['Thinking','Listening','Monitoring'][previous.mode||0]:legacy[0];
  if(typeof previous.label==='string' && (saved.shared||previous.label!==defaultWord))shared.label=previous.label.slice(0,60);
- if(Number.isFinite(previous.radius)&&(saved.shared||previous.radius!==legacy[1]))shared.radius=clamp(previous.radius,0,48);
+ if(Number.isFinite(previous.radius)&&(saved.shared||previous.radius!==legacy[1]))shared.radius=clamp(previous.radius,0,24);
  if(Number.isFinite(previous.size))shared.size=clamp(previous.size,12,28);
  for(const key of ['base','text','focus'])if(/^#[0-9a-f]{6}$/i.test(previous[key]))shared[key]=previous[key];
 }
@@ -141,7 +141,7 @@ function changePeriod(next){
  });
  persist();
 }
-function outerGlow(e=current,v=settings){return e.revealOnHover || !v.glow ? '' : 'drop-shadow(0 0 '+v.glow+'px '+(v.colors.halo||v.primary)+'99)'}
+function outerGlow(e=current,v=settings){return e.inside || e.revealOnHover || !v.glow ? '' : 'drop-shadow(0 0 '+v.glow+'px '+(v.colors.halo||v.primary)+'99)'}
 function markup(){
  const template=document.createElement('template');template.innerHTML=current.html;
  const button=template.content.firstElementChild;paint(button,current,settings);
@@ -264,7 +264,7 @@ function exportCode(){
  const snippet=code();
  if(format.value==='web')return snippet;
  const button=$('#sample button');
- const pad=Math.max(24,settings.glow*3);
+ const pad=current.inside?24:Math.max(24,settings.glow*3);
  return mobileCode(format.value,snippet,button.offsetWidth+2*pad,button.offsetHeight+2*pad);
 }
 function setPlatform(value){

@@ -125,11 +125,25 @@ try {
  let count=0;
  const angled=['krakenscatter','prismhome','liquidsend','shieldbloom','risingmotes'];
  const cases=ids.flatMap(id=>(angled.includes(id)?[0,45,90,180,270]:[null]).map(angle=>({id,angle})));
- for(const {id,angle} of cases){
+ // Exercise both ends of the real editor ranges together, including a
+ // sub-stroke corner, a small roundover and the maximum pill radius.
+ for(const id of ids){
+  for(const [radius,limit] of [[0,'max'],[1,'min'],[6,'max'],[24,'min'],[24,'max']]){
+   cases.push({id,angle:null,radius,limit});
+  }
+ }
+ for(const {id,angle,radius=14,limit} of cases){
   await evaluate(`(async()=>{
    document.querySelector('[data-id="${id}"]').click();
    document.querySelector('#reset').click();
-   if(${angle!==null}){
+   const set=(el,value)=>{el.value=value;el.dispatchEvent(new Event('input'))};
+   set(document.querySelector('#radius'),${radius});
+   const limit=${JSON.stringify(limit||'')};
+   if(limit){
+    for(const el of document.querySelectorAll('#size,#speed,#glow,.special-field input')){
+     if(!el.closest('[hidden]'))set(el,el[limit]);
+    }
+   }else if(${angle!==null}){
     const direction=document.querySelector('#fx-direction');
     direction.value=${angle};direction.dispatchEvent(new Event('input'));
    }else for(const el of document.querySelectorAll('.special-field input')){el.value=String((+el.min + +el.max)*.5);el.dispatchEvent(new Event('input'))}
@@ -141,7 +155,8 @@ try {
    frame.srcdoc='<!doctype html><style>html,body{margin:0;width:100%;height:100%}body{display:grid;place-items:center;background:#121218}button{font:32px Georgia;padding:25px;text-transform:uppercase;border:6px solid red}button svg{width:34px;height:34px}</style>'+snippet;
    document.body.append(frame);await ready;
    if(!document.querySelector('#hoverPreview').hidden){
-    document.querySelector('#hoverPreview').click();
+    const hover=document.querySelector('#hoverPreview');
+    if(hover.getAttribute('aria-pressed')!=='true')hover.click();
     frame.contentDocument.querySelector('button').setAttribute('data-hover-preview','');
     for(const b of [document.querySelector('#sample button'),frame.contentDocument.querySelector('button')]){
      getComputedStyle(b.querySelector('.hs-reveal,.prism-aura')).opacity;
@@ -161,8 +176,28 @@ try {
     pixels.push((await command('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:300,height:140,scale:1}})).data);
    }
    if(pixels[0]!==pixels[1]){
-    const difference=await evaluate(`(async()=>{const arrays=[];for(const png of ${JSON.stringify(pixels)}){const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();const c=document.createElement('canvas');c.width=300;c.height=140;const g=c.getContext('2d');g.drawImage(img,0,0);arrays.push(g.getImageData(0,0,300,140).data)}let sum=0,peak=0;for(let i=0;i<arrays[0].length;i++){const delta=Math.abs(arrays[0][i]-arrays[1][i]);sum+=delta;peak=Math.max(peak,delta)}return {sum,peak}})()`);
-    assert(difference.sum<=400 && difference.peak<=4,id+' differs at '+time+'ms '+JSON.stringify(difference));
+    const difference=await evaluate(`(async()=>{
+     const arrays=[];
+     for(const png of ${JSON.stringify(pixels)}){
+      const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();
+      const c=document.createElement('canvas');c.width=300;c.height=140;
+      const g=c.getContext('2d');g.drawImage(img,0,0);arrays.push(g.getImageData(0,0,300,140).data);
+     }
+     const box=document.querySelector('#sample button').getBoundingClientRect();
+     let sum=0,peak=0,faceSum=0;
+     for(let i=0;i<arrays[0].length;i++){
+      const delta=Math.abs(arrays[0][i]-arrays[1][i]);
+      const x=(i>>2)%300+.5,y=Math.floor((i>>2)/300)+.5;
+      sum+=delta;peak=Math.max(peak,delta);
+      if(x>=box.left && x<box.right && y>=box.top && y<box.bottom)faceSum+=delta;
+     }
+     return {sum,peak,faceSum};
+    })()`);
+    // Separate compositor surfaces can round the long 24px blur differently.
+    // Keep the original face tolerance, and bound the outer halo separately.
+    const haloBudget=limit==='max'?300*140*3:400;
+    assert(difference.faceSum<=400 && difference.sum<=haloBudget && difference.peak<=4,
+     id+' radius '+radius+' '+(limit||'default')+' differs at '+time+'ms '+JSON.stringify(difference));
    }
    count++;
   }
