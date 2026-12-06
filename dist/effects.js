@@ -4,7 +4,7 @@ const effects = (() => {
   const presets = {
     krakenscatter:['#7458d8',10], prismhome:['#ffcc80',4.98], liquidsend:['#353538',3.34],
     shieldbloom:['#f389ff',5.2], risingmotes:['#e5d4ff',3.6],
-    glasslens:['#accaf5',7], grainwave:['#ffb96f',9], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
+    glasslens:['#accaf5',7], grainwave:['#3cbeff',9], edgetide:['#9b8dff',7.25], spectral:['#ffab62',5], silver:['#353c4b',4], lower:['#ffc986',5],  smokepill:['#1d295c',5],
     prism:['#8af4ff',3.8], comet:['#33505c',2.3]
   };
   const list = [];
@@ -142,7 +142,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
 .$ canvas[hidden]{display:none}
 @keyframes $-reflect {to{--$-phase:1}}`);
-  add('grainwave','Grain Wave','内部氛围光','#62eac2','https://libraries.dev/voice','基于 Voice Glow 的有序抖动颗粒与双层辉光，按四小节节拍起伏。',`
+  add('grainwave','Grain Wave','内部氛围光','#ff4678','https://libraries.dev/voice','基于 Voice Glow 的有序抖动颗粒与双层辉光，按四小节节拍起伏。',`
 @property --$-phase {syntax:"<number>";inherits:false;initial-value:0}
 @property --$-split {syntax:"<number>";inherits:false;initial-value:0}
 .$ {overflow:hidden}
@@ -151,8 +151,7 @@ ${interaction ? '.$ {--lit:0;--running:paused;touch-action:manipulation}\n@media
 .$ lumen-voice-pixels[data-split] {--$-split:1}
 @media(prefers-reduced-motion:reduce){.$ lumen-voice-pixels{transition:none}}
 .$ canvas {display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.$ canvas:last-child {image-rendering:pixelated}
-.$ canvas:first-child {filter:blur(2.8px);opacity:var(--lumen-radiance,60%)}
+.$ canvas:first-child {filter:blur(3.6px) saturate(1.25);opacity:var(--lumen-radiance,60%)}
 @keyframes $-voice {to{--$-phase:1}}`);
   // The source rises from the lower lip, travels up both sides, then settles
   // into a two-tone rim. The loop replaces the gesture and its release.

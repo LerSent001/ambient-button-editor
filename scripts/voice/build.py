@@ -9,8 +9,20 @@ here = Path(__file__).resolve().parent
 with tempfile.TemporaryDirectory() as tmp:
     dst = Path(tmp)
     shutil.copytree(root/'packages/voice-glow/src', dst/'src')
-    with (dst/'src/pixel.ts').open('a') as fp:
-        fp.write('\nexport { BAYER, hash, DPR_MAX, GLOW_DOWNSCALE };\n')
+    # Keep the upstream sampling, quantisation, ghost pass and bloom intact.
+    # Modify only the three drawing sites in the pinned dither implementation.
+    pixel = dst/'src/pixel.ts'
+    body = pixel.read_text()
+    for before, after in [
+        ('const dxp = x + ox;', 'const dxp = grainX(x + ox, cw, f.split);'),
+        ('const dyp = y + oy;', 'const dyp = y + oy - cornerLift(dxp, cw, f.radius);'),
+        ('      p.rect(dxp - s / 2, dyp - s / 2, s, s);', '      grainMark(p, dxp, dyp, s, on, v);'),
+    ]:
+        if body.count(before) != 1:
+            raise ValueError('Unexpected upstream drawing code: '+before)
+        body = body.replace(before, after)
+    pixel.write_text("import {grainX,cornerLift,grainMark} from '../grain-geometry';\n"+body)
+    shutil.copy(here/'grain-geometry.js', dst/'grain-geometry.js')
     shutil.copy(here/'button.js', dst/'button.js')
     subprocess.run([sys.argv[2], 'button.js', '--bundle', '--format=iife', '--target=es2022',
                     '--minify-syntax','--outfile=bundle.js'], cwd=dst, check=True)

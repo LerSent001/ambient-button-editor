@@ -59,12 +59,12 @@ for(const effect of effects){
  cache[effect.id]=restore(effect,draft);
  writeStored(key,cache[effect.id]);
 }
-// Migrate the former stock rainbow pair once. Keep custom palettes and
+// Migrate the former stock mint/amber pair once. Keep custom palettes and
 // all non-colour edits, including the saved cycle and grain size.
-const grainPaletteKey='lumen.grain-palette.v3';
+const grainPaletteKey='lumen.grain-palette.v4';
 if(!readStored(grainPaletteKey)){
  const key=draftPrefix+'grainwave',draft=readStored(key);
- if(draft?.primary==='#ff4678' && draft.secondary==='#3cbeff'){
+ if(draft?.primary==='#62eac2' && draft.secondary==='#ffb96f'){
   const effect=effects.find(e=>e.id==='grainwave');
   cache.grainwave=restore(effect,{...draft,primary:effect.primary,secondary:effect.secondary});
   writeStored(key,cache.grainwave);

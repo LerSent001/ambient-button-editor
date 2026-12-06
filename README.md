@@ -82,7 +82,7 @@ Prismatic Refraction 的光芯与三层辉光沿同一条轨迹流动，宽层�
 
 ## Grain Wave
 
-沿用 Jakub Antalik 的 MIT 开源 Voice Glow 的有序抖动、稳定颗粒取样和低分辨率辉光层。薄荷绿的两翼与琥珀色的中央沿按钮底边连成三峰，底鼓推动中央，反拍推动两侧。默认九秒循环四小节。鼠标移入时波形平滑分为五组，移出后合拢；触控和笔输入只播放节拍。可调双主色、颗粒尺寸、辉光和周期。[Voice Glow 源码](https://github.com/Jakubantalik/Libraries.dev/tree/5dce62116d141d4d30b5ba52b9b2c98a565c8319/packages/voice-glow) · [原帖](https://x.com/Jakubantalik/status/2123457524070273426)
+沿用 Jakub Antalik 的 MIT 开源 Voice Glow 深色 Pill / Dither 渲染器与七色光场。亮核保留方形颗粒，暗部与边缘以细小圆点过渡，下层保留原渲染器的柔光。底边的三处峰值分别响应节拍，底鼓推动中央，反拍推动两侧。默认九秒循环四小节。鼠标移入时波形平滑分为五组，移出后合拢；触控和笔输入只播放节拍。可调双主色、颗粒尺寸、辉光和周期。[Voice Glow 源码](https://github.com/Jakubantalik/Libraries.dev/tree/5dce62116d141d4d30b5ba52b9b2c98a565c8319/packages/voice-glow) · [原帖](https://x.com/Jakubantalik/status/2123457524070273426)
 
 Shield Bloom 的默认亮核在底边的直线段内来回，采用 [tween.js 的正弦缓入缓出](https://github.com/tweenjs/tween.js/blob/main/src/Easing.ts)，每圈 5.2 秒。Deploy Glints 的双束光采用 [Magic UI Border Beam 的路径运动](https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/border-beam.tsx)，以六秒绕过圆角，边线和模糊散光共用路径。
 
