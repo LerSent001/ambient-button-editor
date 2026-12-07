@@ -66,5 +66,45 @@ const hoverStudies = (() => {
 .$ .hs-soft:nth-child(2),.$ .hs-beam:nth-child(2){animation-delay:calc(-.5 * var(--speed))}
 @keyframes $-travel {from{offset-distance:12%}to{offset-distance:112%}}`
   };
-  return [subscribe,deploy];
+  // Basit's Figma study concentrates both the emission and its reflection
+  // at the lower lip. Embers climb through a clipped surface above that seam.
+  const embers=Array.from({length:19},(_,i)=>{
+    const x=24+(i*23)%53, travel=5+(i*7)%15, delay=(i*11)%19/19;
+    const style=[
+      'left:'+x+'%', '--rise:'+travel+'px', '--drift:'+((i%5)-2)*.32+'px',
+      '--length:'+(i%5===0?3.8:.65+(i%4)*.35)+'px',
+      '--alpha:'+(.19+(i%4)*.075), 'animation-delay:calc(-'+delay.toFixed(3)+' * var(--speed))'
+    ];
+    return '<b class="vl-ember" style="'+style.join(';')+'"></b>';
+  }).join('');
+  const violetLip={
+    id:'violetlip',name:'Violet Lip',category:'内部氛围光',
+    primary:'#5919ff',secondary:'#efbdff',speed:1.45,
+    source:'https://x.com/basit_designs/status/1833989701575057584',
+    description:'悬停时，下沿中央的紫白细光透过紫色玻璃，星点从内侧上浮。',
+    controls:[['attack','点亮时长',100,1200,900,'ms',''],['depth','光区高度',18,80,49,'%',''],['dust','微粒亮度',0,100,72,'%','@ .vl-dust {opacity:VALUE}']],
+    surface:'<i class="hs-reveal"><b class="vl-spill"></b><i class="vl-glass"><i class="vl-dust">'+embers+'</i></i></i>',
+    css:reveal+`
+.$ {background:linear-gradient(180deg,color-mix(in srgb,var(--glow) 10%,transparent),transparent 65%);
+ box-shadow:inset 0 0 0 .65px color-mix(in srgb,var(--lumen-secondary) 40%,transparent),inset 0 -1px 4px color-mix(in srgb,var(--glow) 16%,transparent)}
+.$ .hs-reveal {transition:opacity var(--lumen-attack,900ms) cubic-bezier(.44,.02,.27,1)}
+.$ .vl-spill {position:absolute;bottom:-19%;left:8%;width:84%;height:38%;pointer-events:none;
+ background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--lumen-secondary) 67%,transparent),color-mix(in srgb,var(--glow) 58%,transparent) 38%,transparent);filter:blur(2px)}
+.$ .vl-glass {position:absolute;inset:0;overflow:hidden;border-radius:inherit;
+ background:radial-gradient(ellipse 34% 4% at 50% 99%,var(--lumen-secondary),transparent),
+ radial-gradient(ellipse 43% 14% at 50% 101%,color-mix(in srgb,var(--lumen-secondary) 82%,var(--glow)),color-mix(in srgb,var(--glow) 64%,transparent) 56%,transparent),
+ radial-gradient(ellipse 60% var(--lumen-depth,49%) at 50% 102%,var(--glow),color-mix(in srgb,var(--glow) 57%,transparent) 39%,transparent),
+ linear-gradient(170deg,color-mix(in srgb,var(--glow) 13%,transparent),color-mix(in srgb,var(--glow) 7%,transparent) 65%);
+ box-shadow:inset 0 -1px 1.5px color-mix(in srgb,var(--lumen-secondary) 46%,transparent),inset 0 -3px 7px -2px color-mix(in srgb,var(--glow) 80%,transparent),inset 0 1px 3px color-mix(in srgb,var(--glow) 20%,transparent)}
+.$ .vl-glass::after {content:"";position:absolute;left:6%;right:6%;bottom:0;height:1.2px;
+ background:radial-gradient(ellipse closest-side,var(--lumen-secondary) 12%,color-mix(in srgb,var(--lumen-secondary) 78%,transparent) 44%,transparent)}
+.$ .vl-dust {position:absolute;inset:0;opacity:.72}
+.$ .vl-ember {position:absolute;bottom:2%;width:.55px;height:var(--length);border-radius:50%;
+ background:linear-gradient(to top,transparent,var(--lumen-secondary));box-shadow:0 0 1px var(--glow);
+ animation:$-ascend var(--speed) var(--lumen-curve,linear) infinite;animation-play-state:var(--running,paused)}
+@keyframes $-ascend {0%{transform:translate(0,0) scaleY(.6);opacity:0}
+ 20%{opacity:var(--alpha)}67%{opacity:calc(.6 * var(--alpha))}
+ 100%{transform:translate(var(--drift),calc(-1 * var(--rise))) scaleY(1.22);opacity:0}}`
+  };
+  return [subscribe,deploy,violetLip];
 })();

@@ -12,10 +12,10 @@
 
 | 格式 | 用法 | 已验证预设 |
 | --- | --- | --- |
-| HTML + CSS | 将整段粘贴到 HTML 页面。 | 13 款 CSS 动效 |
+| HTML + CSS | 将整段粘贴到 HTML 页面。 | 14 款 CSS 动效 |
 | HTML + CSS + JS | 将整段粘贴到允许执行脚本的页面。包含独立渲染器。 | Glass Lens、Smoke Pill、Grain Wave |
-| React (JSX) | 保存为 `LumenButton.jsx`，默认导入，在 React DOM 项目中使用 `<LumenButton onClick={handleClick} />`。 | 16 款 |
-| Vue | 保存为 `LumenButton.vue`，在 Vue 3 项目中导入并使用 `<LumenButton @click="handleClick" />`。 | 16 款 |
+| React (JSX) | 保存为 `LumenButton.jsx`，默认导入，在 React DOM 项目中使用 `<LumenButton onClick={handleClick} />`。 | 17 款 |
+| Vue | 保存为 `LumenButton.vue`，在 Vue 3 项目中导入并使用 `<LumenButton @click="handleClick" />`。 | 17 款 |
 
 三种代码格式共用同一份按钮样式与渲染器。移动浏览器可直接运行 HTML。原先按预设验证的 Swift 和 Java WebView 封装仍可在[旧版源码](https://github.com/LerSent001/ambient-button-editor/tree/recipes-v5)中找到。
 
@@ -96,6 +96,7 @@ Shield Bloom 的默认亮核在底边的直线段内来回，采用 [tween.js �
 
 | 预设 | 交互与参数 | 动态参考 |
 | --- | --- | --- |
+| [Violet Lip](https://lersent001.github.io/ambient-button-editor/?preset=violetlip) | 依据原帖画面用 CSS 实现。悬停或聚焦后，底边中央泛起一线淡紫反光，细粒从内侧柔光中上浮。可调点亮时长、光区高度与微粒亮度。 | [Basit 的 Figma 按钮](https://x.com/basit_designs/status/1833989701575057584) |
 | Subscribe Glow | 激活时点亮莓红表面，粉白亮斑沿上沿移动，细小亮点和略微失焦的大颗粒从边缘浮出。可调点亮时长与粒子亮度。 | [Rive Glowing Interactive Subscribe Button](https://dribbble.com/shots/25687673-Rive-Glowing-Interactive-Subscribe-Button-Animation) |
 | Deploy Glints | 两束反光横向往返，同时转过按钮上下沿。可调光束开角与入光时长。 | [Jhey 的旋光按钮](https://x.com/jh3yy/status/1720595836608872892) |
 

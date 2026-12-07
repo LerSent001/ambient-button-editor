@@ -1,7 +1,7 @@
 // Only list combinations exercised by the export tests. New presets get the
 // self-contained document until their component targets have also been checked.
 const verifiedComponentPresets = new Set([
-  'spectral','glasslens','grainwave','edgetide','subscribeglow','deployglints',
+  'spectral','glasslens','grainwave','edgetide','subscribeglow','deployglints','violetlip',
   'krakenscatter','prismhome','liquidsend','shieldbloom','risingmotes','smokepill',
   'silver','lower','prism','comet'
 ]);
