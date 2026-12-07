@@ -73,7 +73,7 @@ function buttonStyle(e,values){
  return style;
 }
 
-const recipeVersion='recipes-v7';
+const recipeVersion='recipes-v8';
 function agentRecipe(effect,settings){
  return {version:recipeVersion,preset:effect.id,settings,
   source:'https://github.com/LerSent001/ambient-button-editor/tree/'+recipeVersion,

@@ -249,6 +249,7 @@ BUTTON:is(:active,:focus-visible,[data-hover-preview]) .prism-aura {opacity:.82}
     radial-gradient(ellipse 29% 100% at 62% 107%,var(--glow),transparent 100%),
     radial-gradient(ellipse 32% 112% at 36% 114%,var(--cool),transparent 97%),
     radial-gradient(ellipse 72% 40% at 50% 112%,var(--ice),transparent 98%);
+  background-repeat:no-repeat;
   opacity:calc(.055 + .92 * var(--pool-light));
   transform:scale(calc(1.055 - .075 * var(--pool)),calc(.46 + .54 * var(--pool)));
 }

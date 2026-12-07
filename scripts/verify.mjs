@@ -113,6 +113,8 @@ async function checkEffects() {
    assert(snapshots(live,0)===snapshots(live,period),name+' discontinuous loop');
    if(name==='edgetide'){
     const layer=live.querySelector('.lumen-light'),pool=layer.querySelector('.eg-well'),sides=layer.querySelector('.eg-wave');
+    const poolPaint=getComputedStyle(pool,'::before');
+    assert(poolPaint.backgroundRepeat.split(',').every(repeat=>repeat.trim()==='no-repeat'),'edge pool tiles across its fractional top edge');
     const tracks=live.getAnimations({subtree:true});
     let previous;
     for(let i=0;i<=200;i++){
