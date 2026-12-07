@@ -192,9 +192,17 @@ function select(e){
  for(const tile of document.querySelectorAll('.tile'))tile.setAttribute('aria-pressed',tile.dataset.id===e.id);
  controls();
 }
+const presetGrid=$('#presets');
+function updatePresetFade(){
+ const remaining=presetGrid.scrollHeight-presetGrid.clientHeight-presetGrid.scrollTop;
+ const fade=remaining<=1?0:Math.min(38,remaining);
+ presetGrid.style.setProperty('--preset-fade',fade+'px');
+}
+presetGrid.addEventListener('scroll',updatePresetFade,{passive:true});
+new ResizeObserver(updatePresetFade).observe(presetGrid);
 function tiles(){
  const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);
- const grid=$('#presets');grid.replaceChildren();
+ presetGrid.replaceChildren();
  for(const e of list){
   const tile=document.createElement('button');
   tile.className='tile';tile.dataset.id=e.id;tile.setAttribute('aria-label',e.name);
@@ -204,8 +212,9 @@ function tiles(){
   paint(thumb.firstElementChild,e,defaults(e));
   thumb.firstElementChild.toggleAttribute('data-hover-preview',e.hover);
   tile.onclick=()=>select(e);
-  grid.append(tile);
+  presetGrid.append(tile);
  }
+ updatePresetFade();
  select(list.includes(current)?current:list[0]);
 }
 $('#category').onchange=tiles;
