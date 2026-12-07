@@ -193,6 +193,15 @@ function select(e){
  controls();
 }
 const presetGrid=$('#presets');
+const galleryOrder=[
+ 'spectral','glasslens','grainwave','subscribeglow','lower','violetlip','krakenscatter',
+ 'prismhome','liquidsend','shieldbloom','risingmotes','smokepill','silver','deployglints',
+ 'prism','comet','edgetide'
+];
+const ranks=new Map(galleryOrder.map((id,index)=>[id,index]));
+const gallery=effects.slice().sort((a,b)=>
+ (ranks.get(a.id)??galleryOrder.length)-(ranks.get(b.id)??galleryOrder.length)
+);
 function updatePresetFade(){
  const remaining=presetGrid.scrollHeight-presetGrid.clientHeight-presetGrid.scrollTop;
  const fade=remaining<=1?0:Math.min(38,remaining);
@@ -201,7 +210,7 @@ function updatePresetFade(){
 presetGrid.addEventListener('scroll',updatePresetFade,{passive:true});
 new ResizeObserver(updatePresetFade).observe(presetGrid);
 function tiles(){
- const list=effects.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);
+ const list=gallery.filter(e=>$('#category').selectedIndex===0||e.category===$('#category').value);
  presetGrid.replaceChildren();
  for(const e of list){
   const tile=document.createElement('button');
