@@ -34,7 +34,7 @@ From the repository root, run `python3 -m http.server 8000 --directory dist` and
 
 ## Credits and contributing
 
-Adaptations include Jakub Antalik’s Voice Glow for the dithered particles, Brooklyn Nicholson’s Glassen for the glass optics, Magic UI’s button and border effects, and tween.js easing for Shield Bloom. See the [third-party notices and license texts](THIRD_PARTY_NOTICES.md) and the [visual reference notes](README.zh-CN.md#原帖光效与定向粒子). Keep the copyright and permission notices when redistributing the corresponding code.
+Thank you to the designers and open-source maintainers behind these effects. Find the original creator, their profile and the source for each of the 17 presets in the [design credits](THIRD_PARTY_NOTICES.md#design-credits--设计致谢). For reused code, keep the accompanying [copyright and license notices](THIRD_PARTY_NOTICES.md#code-and-licenses--代码与许可).
 
 For a new preset, link its visual reference or upstream component, identify any borrowed code and its license, and keep the effect on the shared button. Define its parameters in `dist/effects.js`. Check the motion at straight and rounded corners, the duration range, and the standalone export before submitting a pull request.
 

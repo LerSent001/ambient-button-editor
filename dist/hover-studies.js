@@ -44,27 +44,35 @@ const hoverStudies = (() => {
  animation:$-scatter var(--speed) var(--lumen-curve,linear) calc(var(--delay)*var(--speed)) infinite;animation-play-state:var(--running,paused)}
 @keyframes $-scatter {0%,100%{opacity:0}19%{opacity:.98}54%{opacity:.67}85%{opacity:.12}from{transform:translate(0,0) scale(.65)}to{transform:translate(var(--dx),var(--dy)) scale(.92)}}`
   };
+  // A dash and its opposite share the same perimeter clock. Nested, centred
+  // dashes taper the light along the outline, including around either corner.
+  function glintBands(count){
+    return Array.from({length:count},(_,i)=>
+      '<rect pathLength="1000" style="--band:'+((count-i)/count).toFixed(4)+'"></rect>'
+    ).join('');
+  }
   const deploy={
     id:'deployglints',name:'Deploy Glints',category:'描边光边',
     primary:'#85ecd4',secondary:'#b5f9ef',speed:6,
     source:'https://x.com/jh3yy/status/1720595836608872892',
     description:'两束薄荷色反光从相对的边缘滑过，转到圆角时收成短弧。',
     controls:[['fan','光束开角',28,132,82,'deg',''],['attack','入光时长',100,1100,260,'ms','']],
-    surface:'<i class="hs-reveal"><b class="hs-soft"></b><b class="hs-soft"></b><i class="hs-rail"><b class="hs-beam"></b><b class="hs-beam"></b></i></i>',
+    surface:'<i class="hs-reveal"><svg class="hs-orbit" aria-hidden="true"><g class="hs-bloom">'+glintBands(8)+'</g><g class="hs-rim">'+glintBands(32)+'</g></svg></i>',
     css:reveal+`
 .$ {overflow:hidden}
-.$ .hs-rail {position:absolute;inset:0;border-radius:inherit;padding:1.5px;box-sizing:border-box;
- mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
-.$ .hs-soft,.$ .hs-beam {position:absolute;top:0;left:0;
- offset-path:inset(0 round var(--lumen-radius));offset-anchor:50% 50%;offset-rotate:auto;
- width:calc(36px + 58px * sin(var(--lumen-fan,82deg) / 2));height:19px;
- animation:$-travel var(--speed) var(--lumen-curve,linear) infinite;
- animation-play-state:var(--running,paused)}
-.$ .hs-soft {height:18px;filter:blur(4.5px);opacity:.65;
- background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--glow) 48%,transparent),color-mix(in srgb,var(--glow) 14%,transparent) 54%,transparent)}
-.$ .hs-beam {background:radial-gradient(ellipse closest-side,var(--lumen-secondary),color-mix(in srgb,var(--glow) 75%,transparent) 35%,transparent)}
-.$ .hs-soft:nth-child(2),.$ .hs-beam:nth-child(2){animation-delay:calc(-.5 * var(--speed))}
-@keyframes $-travel {from{offset-distance:12%}to{offset-distance:112%}}`
+.$ .hs-orbit {position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;
+ --reach:calc(45 + 85 * sin(var(--lumen-fan,82deg) / 2));
+ animation:$-orbit var(--speed) var(--lumen-curve,linear) infinite;animation-play-state:var(--running,paused)}
+.$ .hs-orbit rect {x:.75px;y:.75px;width:calc(100% - 1.5px);height:calc(100% - 1.5px);
+ rx:max(0px,calc(var(--lumen-radius) - .75px));ry:max(0px,calc(var(--lumen-radius) - .75px));
+ --half:calc(var(--reach) * var(--band));--gap:calc(250 - var(--half));
+ stroke-dasharray:0 var(--gap) calc(2 * var(--half)) var(--gap)}
+.$ .hs-rim {stroke-width:1.5px;stroke:var(--glow)}
+.$ .hs-rim rect {stroke-opacity:.07}
+.$ .hs-rim rect:nth-last-child(-n+12) {stroke:var(--lumen-secondary);stroke-opacity:.065}
+.$ .hs-bloom {stroke:var(--glow);stroke-width:9px;filter:blur(2.8px)}
+.$ .hs-bloom rect {stroke-opacity:.055}
+@keyframes $-orbit {from{stroke-dashoffset:130}to{stroke-dashoffset:-870}}`
   };
   // Basit's Figma study concentrates both the emission and its reflection
   // at the lower lip. Embers climb through a clipped surface above that seam.

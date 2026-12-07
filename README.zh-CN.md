@@ -36,7 +36,9 @@ node scripts/render-recipe.mjs button.json > button.html
 
 在仓库根目录运行 `python3 -m http.server 8000 --directory dist`，浏览器打开 `http://localhost:8000`。无需安装前端依赖。
 
-## 开源署名
+## 设计致谢与开源署名
+
+感谢分享原作与源码的设计师和维护者。可在[逐款设计致谢](THIRD_PARTY_NOTICES.md#design-credits--设计致谢)中按预设查找原作者、社交账号及原帖。
 
 本项目对 Voice Glow、Glassen、Magic UI 和 tween.js 的使用、修改和各自的许可原文均记录在[第三方声明](THIRD_PARTY_NOTICES.md)中。复制或分发相关按钮时，请保留代码中的版权与许可声明。
 
@@ -98,7 +100,7 @@ Shield Bloom 的默认亮核在底边的直线段内来回，采用 [tween.js �
 | --- | --- | --- |
 | [Violet Lip](https://lersent001.github.io/ambient-button-editor/?preset=violetlip) | 依据原帖画面用 CSS 实现。悬停或聚焦后，底边中央泛起一线淡紫反光，细粒从内侧柔光中上浮。可调点亮时长、光区高度与微粒亮度。 | [Basit 的 Figma 按钮](https://x.com/basit_designs/status/1833989701575057584) |
 | Subscribe Glow | 激活时点亮莓红表面，粉白亮斑沿上沿移动，细小亮点和略微失焦的大颗粒从边缘浮出。可调点亮时长与粒子亮度。 | [Rive Glowing Interactive Subscribe Button](https://dribbble.com/shots/25687673-Rive-Glowing-Interactive-Subscribe-Button-Animation) |
-| Deploy Glints | 两束反光横向往返，同时转过按钮上下沿。可调光束开角与入光时长。 | [Jhey 的旋光按钮](https://x.com/jh3yy/status/1720595836608872892) |
+| Deploy Glints | 两束反光沿同一条按钮轮廓顺时针环行，始终相隔半圈。可调光束开角与入光时长。 | [Jhey 的旋光按钮](https://x.com/jh3yy/status/1720595836608872892) |
 
 Spectral Edge 依据 [Sean 的 AI Glow Button](https://x.com/seanaiux/status/2122693663885344982) 分层绘制亮边、近光和扩散光。Prism Orbit 在悬停时显现与光边同相位的柔光，参考 [SVGator 渐变光边按钮](https://www.svgator.com/animation-templates/ui-elements/gradient-border-glow-animated-button-template)。
 

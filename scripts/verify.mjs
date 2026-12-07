@@ -54,7 +54,7 @@ async function checkEffects() {
   const light=button.querySelector('.lumen-light');layers.push([light,null],[light,'::before'],[light,'::after']);
   const surface=button.querySelector('.lumen-surface');if(surface)layers.push([surface,null],[surface,'::before']);
   for(const node of button.querySelectorAll('.vl-glass,.hs-beam,.hs-enamel,.eg-well,.ls-fluid,.foot-halo'))layers.push([node,'::before'],[node,'::after']);
-  for(const node of button.querySelectorAll('.vl-ember,.vl-dust,.vl-glass,.vl-spill,.hs-soft,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam,.foot-halo'))layers.push([node,null]);
+  for(const node of button.querySelectorAll('.vl-ember,.vl-dust,.vl-glass,.vl-spill,.hs-orbit,.hs-orbit rect,.eg-wave,.ls-optics,.ls-track,.ls-track>b,.ls-axis,.ls-bubble,.ls-bokeh,.ls-kraken-volume,.ls-fluid,.ls-mote,.hs-reveal,.sp-aura,.prism-aura,.hs-enamel,.hs-dust,.hs-spark,.hs-beam,.foot-halo'))layers.push([node,null]);
   const smoke=button.querySelector('lumen-smoke-field');
   if(smoke){
    smoke.paintFrame();
@@ -76,7 +76,7 @@ async function checkEffects() {
   }
   return layers.map(([node,pseudo])=>{
    const s=getComputedStyle(node,pseudo);
-   return ['stroke','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','maskImage','maskSize','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration','transitionDuration'].map(k=>s[k]).join('|');
+   return ['stroke','strokeDashoffset','strokeDasharray','fill','offsetDistance','padding','borderWidth','rotate','scale','translate','maskPosition','maskImage','maskSize','backgroundImage','backgroundColor','backgroundPosition','boxShadow','textShadow','borderColor','opacity','transform','filter','top','width','height','color','animationDuration','transitionDuration'].map(k=>s[k]).join('|');
   }).join('\n');
  };
  const names=[];
