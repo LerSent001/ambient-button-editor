@@ -15,13 +15,12 @@ The pink theme color tints the centre-right and the sky blue tints the left. Adj
 | Export | Integration |
 | --- | --- |
 | HTML + CSS | Paste the snippet into a page. Grain Wave, Smoke Pill and Glass Lens also include a small renderer in a script tag. |
-| Web Component | Save the ES module, import it and use the custom tag named in its last lines. For plain JavaScript, import its named factory `createLumenButton` and append its return value. |
 | React (JSX) | Save as `LumenButton.jsx`, import the default component and pass `label` or `onClick`. |
 | Vue | Save as `LumenButton.vue`, import it into a Vue 3 component and pass `label` or listen for `@click`. |
 
 Each export includes its own effect styles. The plain HTML runs offline, including in mobile browsers with the required rendering features. Glass Lens has a CSS fallback and Smoke Pill a Canvas fallback for browsers without WebGL 2. The [previous release](https://github.com/LerSent001/ambient-button-editor/tree/recipes-v5) contains the earlier Swift and Java WebView wrappers and their device-specific coverage.
 
-**Agent JSON** saves the preset, settings and renderer version. To reproduce an edit, copy the JSON to `button.json`, check out the version linked in its `source` field, and run:
+In **View code**, select **Copy Agent JSON** to copy a configuration that saves the preset, settings and renderer version. To reproduce an edit, copy the JSON to `button.json`, check out the version linked in its `source` field, and run:
 
 ```sh
 node scripts/render-recipe.mjs button.json > button.html

@@ -278,7 +278,7 @@ async function checkEffects() {
   }
   assert(snippet.includes('试用 &lt;&amp;&gt; '+name),name+' clipboard');
   const platform=document.querySelector('#platform');
-  const expected=['web','element','react','vue','recipe'];
+  const expected=['web','react','vue'];
   assert(Array.from(platform.options,o=>o.value).join()===expected.join(),name+' format availability');
   assert(platform.innerHTML===document.querySelector('#dialogPlatform').innerHTML,name+' dialog formats');
   const renderers=['glasslens','grainwave','smokepill'];
@@ -298,32 +298,13 @@ async function checkEffects() {
    for(let attempt=0;attempt<30&&!source;attempt++){
     await new Promise(r=>setTimeout(r,20));source=await navigator.clipboard.readText();
    }
-   if(kind!=='recipe')checkNotice(source);
-   if(kind==='recipe'){
-    const recipe=JSON.parse(source);
-    assert(recipe.preset===name && renderRecipe(recipe)===snippet,name+' agent recipe');
-   }else if(kind==='element'){
-    const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-    const host=document.body.appendChild(document.createElement('div'));
-    try{
-     const {createLumenButton}=await import(url);
-     let hitsFactory=0;
-     const plain=createLumenButton({onClick:()=>hitsFactory++});
-     plain.querySelector('button').click();
-     assert(hitsFactory===1 && plain.textContent===main.textContent,name+' JavaScript factory');
-     const shadow=host.attachShadow({mode:'open'});
-     const el=document.createElement('ambient-'+name);shadow.append(el);
-     const button=el.querySelector('button');
-     assert(button.textContent===main.textContent && getComputedStyle(button).borderRadius==='18px',name+' web component mount');
-     el.setAttribute('label','Updated');let hits=0;el.onclick=()=>hits++;button.click();
-     assert(button.textContent==='Updated' && hits===1,name+' web component interaction');
-     el.removeAttribute('label');document.body.append(host);
-     assert(el.querySelectorAll('button').length===1 && button.textContent===main.textContent,name+' web component reconnect');
-    }finally{host.remove();URL.revokeObjectURL(url)}
-   }else{
-    assert(source.includes(kind==='vue'?'<script setup>':'export default function LumenButton'),name+' component source');
-   }
+   checkNotice(source);
+   assert(source.includes(kind==='vue'?'<script setup>':'export default function LumenButton'),name+' component source');
   }
+  document.querySelector('#view').click();
+  await document.querySelector('#copyRecipe').onclick();
+  const recipe=JSON.parse(await navigator.clipboard.readText());
+  assert(recipe.preset===name && renderRecipe(recipe)===snippet,name+' agent recipe');
   platform.value='web';platform.dispatchEvent(new Event('change'));
   const frame=document.createElement('iframe');
   frame.style.cssText='position:fixed;left:-2000px;width:720px;height:240px';
@@ -404,7 +385,7 @@ try {
  assert.deepEqual(await evaluate('('+draftPosition+')()'),['90','90deg','Saved','52','6.3']);
  assert(await evaluate("code().includes('--lumen-direction: 90deg')"));
  const names=await evaluate('('+checkEffects+')()');assert.equal(names.length,16);assert(names.includes('grainwave'));
- console.log(names.length+' presets: verified format menus, clipboard exports, standalone HTML, Web Component, upstream notices, timing and dimensions passed.');
+ console.log(names.length+' presets: verified format menus, clipboard exports, standalone HTML, React, Vue, upstream notices, timing and dimensions passed.');
  for(const id of names){
   const [json,html]=await evaluate(`(()=>{select(effects.find(e=>e.id===${JSON.stringify(id)}));return [JSON.stringify(agentRecipe(current,settings)),code()]})()`);
   const rendered=execFileSync(process.execPath,[fileURLToPath(new URL('./render-recipe.mjs',import.meta.url)),'-'],{input:json,encoding:'utf8'});
@@ -436,13 +417,13 @@ try {
  const switches=await evaluate(`(()=>{
   const menu=document.querySelector('#platform'),dialog=document.querySelector('#dialogPlatform');
   const select=id=>document.querySelector('[data-id="'+id+'"]').click();
-  select('spectral');menu.value='element';menu.dispatchEvent(new Event('change'));
+  select('spectral');menu.value='react';menu.dispatchEvent(new Event('change'));
   select('glasslens');const retained=menu.value;
   select('prismhome');const nextFormat=menu.value;
   dialog.value='vue';dialog.dispatchEvent(new Event('change'));
   select('shieldbloom');return [retained,nextFormat,menu.value,dialog.value];
  })()`);
- assert.deepEqual(switches,['element','element','vue','vue']);
+ assert.deepEqual(switches,['react','react','vue','vue']);
  await evaluate("document.querySelector('#platform').value='web';document.querySelector('#platform').dispatchEvent(new Event('change'))");
  // Give every preset its own face and clock through the real inspector.
  const draftIds=await evaluate(`(()=>{

@@ -14,16 +14,14 @@
 | --- | --- | --- |
 | HTML + CSS | 将整段粘贴到 HTML 页面。 | 13 款 CSS 动效 |
 | HTML + CSS + JS | 将整段粘贴到允许执行脚本的页面。包含独立渲染器。 | Glass Lens、Smoke Pill、Grain Wave |
-| Web Component | 保存为 ES 模块并导入，再使用模块中标注的标签，例如 `<ambient-glasslens label="生成"></ambient-glasslens>`。通过原生 `click` 事件接入业务。 | 16 款 |
-| Agent JSON | 复制当前预设与参数，使用配置中指定版本的生成器还原独立 HTML。 | 16 款 |
 | React (JSX) | 保存为 `LumenButton.jsx`，默认导入，在 React DOM 项目中使用 `<LumenButton onClick={handleClick} />`。 | 16 款 |
 | Vue | 保存为 `LumenButton.vue`，在 Vue 3 项目中导入并使用 `<LumenButton @click="handleClick" />`。 | 16 款 |
 
-四种代码格式共用同一份按钮样式与渲染器。原生 JavaScript 直接使用 Web Component 导出的 `createLumenButton`。移动浏览器可直接运行 HTML。原先按预设验证的 Swift 和 Java WebView 封装仍可在[旧版源码](https://github.com/LerSent001/ambient-button-editor/tree/recipes-v5)中找到。
+三种代码格式共用同一份按钮样式与渲染器。移动浏览器可直接运行 HTML。原先按预设验证的 Swift 和 Java WebView 封装仍可在[旧版源码](https://github.com/LerSent001/ambient-button-editor/tree/recipes-v5)中找到。
 
 ## 把按钮交给 Agent
 
-设计师在右上角选择 **Agent JSON**，点击复制，把整段 JSON 交给 Agent。可以直接说「按配置里的源码版本生成按钮，再接入我的页面」。配置包含预设、文字、颜色、圆角、节奏和该款的专属参数。
+打开「查看代码」，点击「复制 Agent JSON」，把整段 JSON 交给 Agent。可以直接说「按配置里的源码版本生成按钮，再接入我的页面」。配置包含预设、文字、颜色、圆角、节奏和该款的专属参数。
 
 开发者或 Agent 可将配置保存为 `button.json`，取配置中 `source` 指向的仓库版本，在该仓库中执行：
 
@@ -33,7 +31,6 @@ node scripts/render-recipe.mjs button.json > button.html
 
 生成器使用 Node 原生模块，仓库就绪后可以离线运行。生成的 HTML 包含所需的 CSS 和该预设使用的渲染器，与编辑器的 HTML 导出共用生成代码。将按钮嵌入现有应用时，给原生 button 绑定业务事件即可。更改渲染算法或参数含义时应发布新的配方版本，以便旧配置能继续还原。
 
-Web Component 导出可用浏览器 ES 模块直接加载。在 Shadow DOM 中调用 JavaScript 工厂时传入 `{ root: shadowRoot }`，原生 Web Component 会自行找到所在的根节点。同一页需要同一预设的两份不同配置时，可从第二份模块导入 `defineLumenButton` 并指定新的标签名。静态站可使用任意静态文件服务器。
 
 ## 本地运行
 

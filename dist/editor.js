@@ -258,19 +258,28 @@ function syncExportOptions(id){
 }
 function exportCode(){
  if(!exportOptions(current.id).some(([value])=>value===format.value))throw Error('Unsupported export format');
- if(format.value==='recipe')return JSON.stringify(agentRecipe(current,settings),null,2);
  if(format.value==='web')return code();
  return componentCode(format.value,markup(),current);
 }
 function setPlatform(value){
+ $('#recipeFallback').hidden=true;
  format.value=value;$('#dialogPlatform').value=value;
  if($('dialog').open)$('textarea').value=exportCode();
 }
 format.onchange=()=>setPlatform(format.value);
 $('#dialogPlatform').onchange=e=>setPlatform(e.target.value);
-function showCode(){$('textarea').value=exportCode();if(!$('dialog').open)$('dialog').showModal()}
+function showCode(){$('#recipeFallback').hidden=true;$('textarea').value=exportCode();if(!$('dialog').open)$('dialog').showModal()}
 function message(s){$('.toast').textContent=t(s);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('.toast').textContent='',2000)}
 async function copy(){try{await navigator.clipboard.writeText(exportCode());message('已复制代码');if($('dialog').open)$('dialog').close()}catch{showCode();$('textarea').select()}}
+$('#copyRecipe').onclick=async()=>{
+ const json=JSON.stringify(agentRecipe(current,settings),null,2);
+ try{
+  await navigator.clipboard.writeText(json);
+  $('dialog').close();message('已复制 Agent JSON');
+ }catch{
+  const field=$('#recipeFallback');field.hidden=false;field.value=json;field.focus();field.select();
+ }
+};
 $('#view').onclick=showCode;$('.close').onclick=()=>$('dialog').close();$('#copy').onclick=copy;$('#dialogCopy').onclick=copy;
 for(const button of document.querySelectorAll('[data-lang]'))button.onclick=()=>{
  language=button.dataset.lang;try{localStorage.setItem('lumen.language',language)}catch{}
