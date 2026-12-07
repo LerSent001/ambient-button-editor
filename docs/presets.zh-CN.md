@@ -52,7 +52,7 @@ Shield Bloom 的默认亮核在底边的直线段内来回，采用 [tween.js �
 
 | 预设 | 交互与参数 | 动态参考 |
 | --- | --- | --- |
-| [Violet Lip](https://lersent001.github.io/ambient-button-editor/?preset=violetlip) | 依据原帖画面用 CSS 实现。悬停或聚焦后，底边中央泛起一线淡紫反光，细粒从内侧柔光中上浮。可调点亮时长、光区高度与微粒亮度。 | [Basit 的 Figma 按钮](https://x.com/basit_designs/status/1833989701575057584) |
+| [Violet Lip](https://lersent001.github.io/button-glow-editor/?preset=violetlip) | 依据原帖画面用 CSS 实现。悬停或聚焦后，底边中央泛起一线淡紫反光，细粒从内侧柔光中上浮。可调点亮时长、光区高度与微粒亮度。 | [Basit 的 Figma 按钮](https://x.com/basit_designs/status/1833989701575057584) |
 | Subscribe Glow | 激活时点亮莓红表面，粉白亮斑沿上沿移动，细小亮点和略微失焦的大颗粒从边缘浮出。可调点亮时长与粒子亮度。 | [Rive Glowing Interactive Subscribe Button](https://dribbble.com/shots/25687673-Rive-Glowing-Interactive-Subscribe-Button-Animation) |
 | Deploy Glints | 两束反光沿同一条按钮轮廓顺时针环行，始终相隔半圈。可调光束开角与入光时长。 | [Jhey 的旋光按钮](https://x.com/jh3yy/status/1720595836608872892) |
 

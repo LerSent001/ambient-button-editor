@@ -76,7 +76,7 @@ function buttonStyle(e,values){
 const recipeVersion='recipes-v10';
 function agentRecipe(effect,settings){
  return {version:recipeVersion,preset:effect.id,settings,
-  source:'https://github.com/LerSent001/ambient-button-editor/tree/'+recipeVersion,
+  source:'https://github.com/LerSent001/button-glow-editor/tree/'+recipeVersion,
   render:'node scripts/render-recipe.mjs button.json > button.html'};
 }
 function htmlText(value){

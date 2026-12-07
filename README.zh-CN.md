@@ -1,6 +1,6 @@
 # Lumen · 氛围按钮编辑器
 
-[English](README.md) · 简体中文 · [打开编辑器](https://lersent001.github.io/ambient-button-editor/)
+[English](README.md) · 简体中文 · [打开编辑器](https://lersent001.github.io/button-glow-editor/)
 
 给按钮叠加带有 AI 科技感的光效。让柔光在按钮内部流动，让高光沿边缘游走，或让细小光点从底部浮起。选一个预设，边调颜色和动感边看效果，满意后复制代码即可使用。
 
@@ -15,7 +15,7 @@
 | React (JSX) | 保存为 `LumenButton.jsx`，默认导入，在 React DOM 项目中使用 `<LumenButton onClick={handleClick} />`。 | 17 款 |
 | Vue | 保存为 `LumenButton.vue`，在 Vue 3 项目中导入并使用 `<LumenButton @click="handleClick" />`。 | 17 款 |
 
-三种代码格式共用同一份按钮样式与渲染器。移动浏览器可直接运行 HTML。原先按预设验证的 Swift 和 Java WebView 封装仍可在[旧版源码](https://github.com/LerSent001/ambient-button-editor/tree/recipes-v5)中找到。
+三种代码格式共用同一份按钮样式与渲染器。移动浏览器可直接运行 HTML。原先按预设验证的 Swift 和 Java WebView 封装仍可在[旧版源码](https://github.com/LerSent001/button-glow-editor/tree/recipes-v5)中找到。
 
 ## 把按钮交给 Agent
 
