@@ -1,16 +1,8 @@
-# Lumen · Ambient Button Editor
+# Lumen · Button Glow Editor · 氛围按钮编辑器
 
 English · [简体中文](README.zh-CN.md) · [Open the editor](https://lersent001.github.io/ambient-button-editor/)
 
-Edit light on a single button and copy it into your project. The 17 presets cover light flowing inside the button, moving highlights around its rim, refracted glass, and particles that respond to the pointer. The editor runs as a static site. Each preset keeps its own design in your browser.
-
-## Try Grain Wave
-
-[Open Grain Wave](https://lersent001.github.io/ambient-button-editor/?preset=grainwave) and move the mouse through the particles near the lower edge. Grains part along your path and settle back. The three crests ripple continuously under a simulated speech envelope. Touch and pen retain the ambient animation. No microphone permission is needed.
-
-The pink theme color tints the centre-right and the sky blue tints the left. Adjacent pigments follow each edit. Expand **More colors** to set individual stops. Background, text, and corner radius belong to **Button**. Playback and zoom only affect the editor.
-
-[Violet Lip](https://lersent001.github.io/ambient-button-editor/?preset=violetlip) recreates the lower-edge light from [Basit’s Figma button](https://x.com/basit_designs/status/1833989701575057584) in CSS. Hover or focus the button to reveal a narrow lilac highlight, a violet pool and fine rising sparks. Reveal time, light depth and spark intensity are adjustable.
+Give a button the glow of an AI interface with light flowing across its surface, highlights tracing its edges, or fine particles rising from within. Choose a preset, adjust its colors and motion in the live preview, then copy the code into your project.
 
 ## Use the button
 
