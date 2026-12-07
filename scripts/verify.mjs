@@ -278,7 +278,7 @@ async function checkEffects() {
   }
   assert(snippet.includes('试用 &lt;&amp;&gt; '+name),name+' clipboard');
   const platform=document.querySelector('#platform');
-  const expected=['web','react','vue'];
+  const expected=['web','react','vue','recipe'];
   assert(Array.from(platform.options,o=>o.value).join()===expected.join(),name+' format availability');
   assert(platform.innerHTML===document.querySelector('#dialogPlatform').innerHTML,name+' dialog formats');
   const renderers=['glasslens','grainwave','smokepill'];
@@ -298,13 +298,14 @@ async function checkEffects() {
    for(let attempt=0;attempt<30&&!source;attempt++){
     await new Promise(r=>setTimeout(r,20));source=await navigator.clipboard.readText();
    }
-   checkNotice(source);
-   assert(source.includes(kind==='vue'?'<script setup>':'export default function LumenButton'),name+' component source');
+   if(kind==='recipe'){
+    const recipe=JSON.parse(source);
+    assert(recipe.preset===name && renderRecipe(recipe)===snippet,name+' agent recipe');
+   }else{
+    checkNotice(source);
+    assert(source.includes(kind==='vue'?'<script setup>':'export default function LumenButton'),name+' component source');
+   }
   }
-  document.querySelector('#view').click();
-  await document.querySelector('#copyRecipe').onclick();
-  const recipe=JSON.parse(await navigator.clipboard.readText());
-  assert(recipe.preset===name && renderRecipe(recipe)===snippet,name+' agent recipe');
   platform.value='web';platform.dispatchEvent(new Event('change'));
   const frame=document.createElement('iframe');
   frame.style.cssText='position:fixed;left:-2000px;width:720px;height:240px';

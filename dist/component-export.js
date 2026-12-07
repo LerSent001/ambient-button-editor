@@ -18,6 +18,7 @@ function exportOptions(id) {
   if(verifiedComponentPresets.has(id)){
     options.push(['react','React (JSX)'],['vue','Vue']);
   }
+  options.push(['recipe','Agent JSON']);
   return options;
 }
 

@@ -20,7 +20,7 @@ The pink theme color tints the centre-right and the sky blue tints the left. Adj
 
 Each export includes its own effect styles. The plain HTML runs offline, including in mobile browsers with the required rendering features. Glass Lens has a CSS fallback and Smoke Pill a Canvas fallback for browsers without WebGL 2. The [previous release](https://github.com/LerSent001/ambient-button-editor/tree/recipes-v5) contains the earlier Swift and Java WebView wrappers and their device-specific coverage.
 
-In **View code**, select **Copy Agent JSON** to copy a configuration that saves the preset, settings and renderer version. To reproduce an edit, copy the JSON to `button.json`, check out the version linked in its `source` field, and run:
+Select **Agent JSON** in the export menu and click **Copy code** to copy the preset, settings and renderer version. To reproduce an edit, copy the JSON to `button.json`, check out the version linked in its `source` field, and run:
 
 ```sh
 node scripts/render-recipe.mjs button.json > button.html
