@@ -1,8 +1,8 @@
-# Lumen · Button Glow Editor
+# Button Glow Editor
 
 [Open the editor](https://lersent001.github.io/button-glow-editor/)
 
-Lumen is a browser-based editor for the light effects used on AI buttons. Its 17 presets apply moving highlights, inner glows, glass reflections, and particles to a shared button. Choose a preset, adjust its colors and motion in the live preview, then copy the result into your project.
+Add light effects to a button, from a highlight that travels along its edge to a soft glow or particles moving inside it. Choose from 17 presets, adjust the colors and motion in the live preview, then copy the code into your project.
 
 [![The Button Glow Editor showing the preset gallery, a live button preview, and the style controls](docs/images/button-glow-editor.png)](https://lersent001.github.io/button-glow-editor/)
 
@@ -11,8 +11,8 @@ Lumen is a browser-based editor for the light effects used on AI buttons. Its 17
 | Export | Integration |
 | --- | --- |
 | HTML + CSS | Paste the snippet into a page. Grain Wave, Smoke Pill and Glass Lens also include a small renderer in a script tag. |
-| React (JSX) | Save as `LumenButton.jsx`, import the default component and pass `label` or `onClick`. |
-| Vue | Save as `LumenButton.vue`, import it into a Vue 3 component and pass `label` or listen for `@click`. |
+| React (JSX) | Save as `GlowButton.jsx`, import the default component and pass `label` or `onClick`. |
+| Vue | Save as `GlowButton.vue`, import it into a Vue 3 component and pass `label` or listen for `@click`. |
 
 Each export includes its own effect styles. The plain HTML runs offline, including in mobile browsers with the required rendering features. Glass Lens has a CSS fallback and Smoke Pill a Canvas fallback for browsers without WebGL 2.
 

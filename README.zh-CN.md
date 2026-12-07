@@ -1,8 +1,8 @@
-# Lumen · 氛围按钮编辑器
+# 氛围按钮编辑器
 
 [English](README.md) · 简体中文 · [打开编辑器](https://lersent001.github.io/button-glow-editor/)
 
-给按钮叠加带有 AI 科技感的光效。让柔光在按钮内部流动，让高光沿边缘游走，或让细小光点从底部浮起。选一个预设，边调颜色和动感边看效果，满意后复制代码即可使用。
+给按钮叠加光效。让高光沿边缘游走，让柔光在按钮内部流动，或让细小光点从底部浮起。从 17 款预设中选一款，实时调整颜色和动感，复制代码即可使用。
 
 ## 导出格式
 
@@ -12,8 +12,8 @@
 | --- | --- | --- |
 | HTML + CSS | 将整段粘贴到 HTML 页面。 | 14 款 CSS 动效 |
 | HTML + CSS + JS | 将整段粘贴到允许执行脚本的页面。包含独立渲染器。 | Glass Lens、Smoke Pill、Grain Wave |
-| React (JSX) | 保存为 `LumenButton.jsx`，默认导入，在 React DOM 项目中使用 `<LumenButton onClick={handleClick} />`。 | 17 款 |
-| Vue | 保存为 `LumenButton.vue`，在 Vue 3 项目中导入并使用 `<LumenButton @click="handleClick" />`。 | 17 款 |
+| React (JSX) | 保存为 `GlowButton.jsx`，默认导入，在 React DOM 项目中使用 `<GlowButton onClick={handleClick} />`。 | 17 款 |
+| Vue | 保存为 `GlowButton.vue`，在 Vue 3 项目中导入并使用 `<GlowButton @click="handleClick" />`。 | 17 款 |
 
 三种代码格式共用同一份按钮样式与渲染器。移动浏览器可直接运行 HTML。原先按预设验证的 Swift 和 Java WebView 封装仍可在[旧版源码](https://github.com/LerSent001/button-glow-editor/tree/recipes-v5)中找到。
 

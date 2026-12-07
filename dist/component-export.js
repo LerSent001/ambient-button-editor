@@ -65,7 +65,7 @@ function componentCode(format,wrap,effect) {
   if(format==='react'){
     const hook=install?'  useEffect('+install.name+', []);\n':'';
     return '"use client";\nimport React'+(install?', { useEffect }':'')+' from "react";\n\n'+renderer+
-      'const css = '+cssLiteral(css)+';\n\nexport default function LumenButton({ label = '+initial+', onClick } = {}) {\n'+hook+
+      'const css = '+cssLiteral(css)+';\n\nexport default function GlowButton({ label = '+initial+', onClick } = {}) {\n'+hook+
       '  return (\n    <>\n      <style>{css}</style>\n'+jsxElement(wrap,3)+'\n    </>\n  );\n}';
   }
   if(format==='vue'){

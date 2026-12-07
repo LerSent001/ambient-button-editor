@@ -4,11 +4,11 @@
 
 ## Design credits · 设计致谢
 
-Thank you to the designers who published these motion studies and to the maintainers who shared the components. Each row links a Lumen preset to the work that informed it.
+Thank you to the designers who published these motion studies and to the maintainers who shared the components. Each row links a preset to the work that informed it.
 
 感谢公开动效原作的设计师，也感谢开放组件源码的维护者。点击预设名称可试用本项目的实现，点击作者账号或作品名称可访问原作。
 
-| Lumen preset · 预设 | Creator · 作者 | Original work and contribution · 作品与贡献 |
+| Preset · 预设 | Creator · 作者 | Original work and contribution · 作品与贡献 |
 | --- | --- | --- |
 | [Spectral Edge](https://lersent001.github.io/button-glow-editor/?preset=spectral) | Sean Galt [@seanaiux](https://x.com/seanaiux) | [AI glow button](https://x.com/seanaiux/status/2122693663885344982) · Layered rim light / 多层光边 |
 | [Glass Lens](https://lersent001.github.io/button-glow-editor/?preset=glasslens) | Brooklyn Nicholson [@imbabybrooklyn](https://x.com/imbabybrooklyn) · GitHub [@OutThisLife](https://github.com/OutThisLife) | [Glass study / 玻璃原帖](https://x.com/imbabybrooklyn/status/2129279745951207654) · [Glassen optical shader / 折射着色器](https://github.com/OutThisLife/glassen) |

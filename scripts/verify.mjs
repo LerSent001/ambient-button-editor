@@ -303,7 +303,7 @@ async function checkEffects() {
     assert(recipe.preset===name && renderRecipe(recipe)===snippet,name+' agent recipe');
    }else{
     checkNotice(source);
-    assert(source.includes(kind==='vue'?'<script setup>':'export default function LumenButton'),name+' component source');
+    assert(source.includes(kind==='vue'?'<script setup>':'export default function GlowButton'),name+' component source');
    }
   }
   platform.value='web';platform.dispatchEvent(new Event('change'));

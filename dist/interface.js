@@ -19,7 +19,7 @@ function icon(el,name){el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"
 function tip(el,key){el.dataset.tip=key;el.setAttribute('aria-label',t(key))}
 function localize(){
  document.documentElement.lang=language==='en'?'en':'zh-CN';
- document.title='Lumen · '+t('氛围按钮编辑器');
+ document.title=t('氛围按钮编辑器');
  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
  document.querySelectorAll('[data-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.label)));
  document.querySelectorAll('[data-tip]').forEach(el=>tip(el,el.dataset.tip));
